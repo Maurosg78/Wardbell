@@ -137,8 +137,11 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 
 ### D-012
 **Idiomas del piloto: solo español (de España) e inglés. Sin lenguas cooficiales**
-- 2026-12-18 · **Confirmada** · Mauricio
-- **Consecuencias:** se elimina "catalán y valenciano como candidatos de fase 2" del documento de España ([C-03](RISKS_AND_OPEN_QUESTIONS.md#c-03)).
+- 2026-12-18 · **Confirmada** · Mauricio ("hay mucho extranjero en España, ¿podríamos sacarlo en español e inglés?"; "no me interesan los dialectos locales")
+- **Alternativas:** añadir valenciano o catalán en fase 2, como proponía el documento de España.
+- **Motivo:** el inglés cubre a los pacientes extranjeros; las lenguas cooficiales no aportan al piloto.
+- **Consecuencias:** el valenciano y el catalán desaparecen también de la fase 2; no figuran en ninguna hoja de ruta. La consola del personal va en español y la web del acompañante en español e inglés. [C-03](RISKS_AND_OPEN_QUESTIONS.md#c-03) queda cerrada.
+- **Reabrir si:** solo si Mauricio lo pide.
 
 ### D-013
 **Canal en Valencia: WhatsApp Business + SMS de respaldo + web del acompañante**

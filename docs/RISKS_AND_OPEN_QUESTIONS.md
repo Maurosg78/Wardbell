@@ -42,7 +42,7 @@ Ninguna se ha resuelto en silencio. Cada una queda abierta hasta que Mauricio de
 |---|---|---|---|---|
 | <a id="c-01"></a>C-01 | Precio | MVP EE. UU.: "decidido", 150-250 USD por quirófano al mes | Análisis de precio: el cobro por quirófano no se sostiene; tramos por casos. Documento de España: 150-250 € orientativo. Guion: 150-250 €/mes por centro. Mauricio: el precio es un resultado, la cifra no está fijada. | [D-019](DECISION_LOG.md#d-019) |
 | <a id="c-02"></a>C-02 | Catálogo | MVP EE. UU.: "10 a 12 estados predefinidos editables por el administrador" | Mauricio: editor aplazado a v1.1; WardBell configura el catálogo base | [D-007](DECISION_LOG.md#d-007) |
-| <a id="c-03"></a>C-03 | Idiomas | Documento de España: "catalán y valenciano, candidatos de fase 2" | Mauricio: solo español e inglés, sin lenguas cooficiales | [D-012](DECISION_LOG.md#d-012) |
+| <a id="c-03"></a>C-03 | Idiomas · **Cerrada** | Documento de España: "catalán y valenciano, candidatos de fase 2" | Mauricio: solo español e inglés, sin lenguas cooficiales | Cerrada por [D-012](DECISION_LOG.md#d-012) (Confirmada): valenciano y catalán fuera también de la fase 2 |
 | <a id="c-04"></a>C-04 | Alta por QR | Decisión del MVP EE. UU.: el QR es el mismo enlace del SMS | Auditoría y documento de España: QR de un solo uso, 15 min, aprobado en la tablet | [D-018](DECISION_LOG.md#d-018), [Q-03](#q-03) |
 | <a id="c-05"></a>C-05 | Métricas de éxito | MVP EE. UU.: éxito si se cumplen adopción + 2 de impacto (−40 % llamadas, −20 % recogida, satisfacción ≥ 4,5, ≥ 2 contratos) | Mauricio: llamadas y boxes son exploratorios; satisfacción sola no basta; criterio principal = oferta de pago y decisión del comprador. Documento de España: ≥ 1 clínica firma. | [D-004](DECISION_LOG.md#d-004), [D-011](DECISION_LOG.md#d-011) |
 | <a id="c-06"></a>C-06 | Campana respondida | Documento de España: a los 10 min el mostrador puede responder "El equipo le informará en breve" | Mauricio: la solicitud permanece pendiente hasta que enfermería responda | [D-006](DECISION_LOG.md#d-006), [Q-01](#q-01) |
@@ -92,3 +92,4 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador: 16 preguntas, 14 contradicciones y 11 riesgos. |
+| 2026-12-18 | 0.2 | C-03 cerrada por D-012. |

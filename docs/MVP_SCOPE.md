@@ -22,7 +22,7 @@ del paciente       la web de avisos       Campanas pendientes
 | Consola del personal en español, usable en tablet y escritorio | Confirmado | Apps nativas | Aplazado |
 | Alta manual del caso en Admisión | Confirmado ([D-001](DECISION_LOG.md#d-001)) | Integración con historia clínica, admisión o agenda quirúrgica | Aplazado |
 | 1 contacto principal + hasta 2 secundarios | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Flujo de paciente inconsciente | Propuesto fuera ([D-024](DECISION_LOG.md#d-024)) |
-| Web del acompañante sin login ni descarga, en español e inglés | Confirmado ([D-012](DECISION_LOG.md#d-012)) | Valenciano, catalán y otras lenguas | Fuera ([D-012](DECISION_LOG.md#d-012)) |
+| Web del acompañante sin login ni descarga, en español e inglés | Confirmado ([D-012](DECISION_LOG.md#d-012)) | Valenciano, catalán y otras lenguas, tampoco en fase 2 | Fuera, confirmado ([D-012](DECISION_LOG.md#d-012)) |
 | Aviso neutro por canal externo + contenido solo en la web | Confirmado ([D-016](DECISION_LOG.md#d-016)) | Canal concreto (WhatsApp, SMS) | Propuesta ([D-013](DECISION_LOG.md#d-013)) |
 | Catálogo base de estados configurado por WardBell con cada clínica | Confirmado ([D-007](DECISION_LOG.md#d-007)) | Editor de catálogo para la clínica | v1.1 ([D-007](DECISION_LOG.md#d-007)) |
 | Variables de lista cerrada: lugar y demora | Confirmado ([D-008](DECISION_LOG.md#d-008)) | Variables con texto o números libres | Fuera |
