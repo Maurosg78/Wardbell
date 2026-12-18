@@ -1,0 +1,95 @@
+# Pilot Plan: CMA Valencia
+
+Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
+
+Las hipótesis que este plan pone a prueba están en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md). El alcance funcional, en [MVP_SCOPE.md](MVP_SCOPE.md). Las cifras marcadas con (P) son propuestas pendientes de confirmar.
+
+**Regla:** estos criterios se cierran por escrito y se firman con cada clínica **antes** de empezar ([D-011](DECISION_LOG.md#d-011)). Después no se cambian para que el resultado "salga bien".
+
+## 1. Clínicas y participantes objetivo
+
+| Elemento | Propuesta |
+|---|---|
+| Número de clínicas | 2 para la fase 0; 2 o 3 para el piloto (P) |
+| Tipo | Clínicas privadas de Valencia con unidad de CMA, una unidad por clínica |
+| Volumen orientativo | 15 a 40 casos al día por unidad (P, sin verificar) |
+| Orden de prospección | El del guion comercial, empezando por contactos personales de Mauricio |
+| Participantes por clínica | Gerencia o dirección (decisor), supervisora de enfermería de quirófano o CMA, personal de Admisión, enfermería de preoperatorio, quirófano y URPA, acompañantes |
+| Quién de WardBell | Mauricio |
+
+Por cada clínica se deja escrito antes de empezar: el decisor de compra, la persona que atiende la Campana, qué pasa si una solicitud sigue pendiente, el catálogo base y las variables de lugar y demora.
+
+## 2. Fases y calendario
+
+| Fase | Duración | Qué pasa | Salida |
+|---|---|---|---|
+| Fase 0: observación | 1 a 2 semanas (P) | Observar turnos reales, medir la línea base, hablar con el decisor | Decisión de seguir, cambiar o parar |
+| Preparación | Por definir | Paquete legal, configuración del catálogo, pruebas de abuso, formación | Criterios de entrada cumplidos |
+| Piloto | 6 a 8 semanas (P) | Uso real con criterios firmados | Datos y oferta de pago |
+| Cierre | 1 semana | Oferta con precio cerrado y decisión del comprador | Resultado del piloto |
+
+Hay una contradicción abierta sobre si la observación cuenta dentro de las 8 semanas ([C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08)).
+
+## 3. Línea base (fase 0)
+
+| Qué | Cómo se mide | Quién |
+|---|---|---|
+| Consultas de acompañantes en el mostrador y llamadas por caso | Conteo manual por turno | Mauricio, con hoja de registro |
+| Minutos por consulta | Muestra cronometrada | Mauricio |
+| Veces que no se localiza al acompañante cuando se le necesita | Registro de enfermería y observación | Supervisora + Mauricio |
+| Tiempo desde "listo para salir" hasta la salida real | Hora anotada | Enfermería URPA |
+| Momentos del día en que el acompañante se queda sin información | Observación y conversación | Mauricio |
+| Prioridad y presupuesto para el decisor | Conversación con gerencia | Mauricio |
+
+## 4. Criterios de éxito
+
+| Nivel | Métrica | Cómo se mide | Umbral | Estado del umbral |
+|---|---|---|---|---|
+| **Principal** | Oferta de pago real y decisión del comprador | Oferta con precio concreto presentada a gerencia antes de cerrar el piloto | Al menos 1 clínica firma al precio ofrecido | Propuesta ([Q-04](RISKS_AND_OPEN_QUESTIONS.md#q-04)) |
+| Experiencia | ¿Supo en todo momento qué estaba pasando? | Pregunta al cierre en la web (Sí / En parte / No) | ≥ 80 % Sí | Propuesta |
+| Experiencia | ¿Se sintió acompañado por el equipo? | Pregunta al cierre (Sí / En parte / No) con comentario opcional | ≥ 80 % Sí; comentarios leídos uno a uno | Propuesta |
+| Adopción | Casos con al menos un contacto dado de alta | Casos con contacto / casos totales, por turno | ≥ 70 % sin recordatorios de WardBell | Propuesta |
+| Adopción | Estados enviados por caso y estados omitidos en picos | Registro de envíos frente al flujo observado | Mínimo acordado con cada clínica | Propuesta |
+| Seguridad | Incidentes de privacidad | Incidentes reportados | 0 | Propuesta |
+
+**Lo que no cuenta como éxito por sí solo:** satisfacción declarada, NPS alto, aperturas, rapidez de envío ni reducción de llamadas. Sin decisión de compra, el piloto no se da por validado ([D-011](DECISION_LOG.md#d-011)).
+
+## 5. Criterios de entrada (antes del primer caso real)
+
+- [ ] Contrato de encargado firmado con la clínica y visto bueno de su DPD.
+- [ ] EIPD hecha para el piloto.
+- [ ] Texto de autorización del paciente y aviso de privacidad del acompañante revisados por abogado o DPD.
+- [ ] Escenarios de abuso A1 a A8 de [MVP_SCOPE §5](MVP_SCOPE.md#5-requisitos-de-seguridad-y-privacidad-del-piloto) probados con resultado esperado ([D-010](DECISION_LOG.md#d-010)).
+- [ ] Catálogo base y variables revisados por la supervisora de la clínica.
+- [ ] Protocolo de la Campana firmado (quién atiende, qué pasa si sigue pendiente).
+- [ ] Criterios de éxito y oferta de pago prevista firmados con gerencia.
+- [ ] Formación del personal hecha.
+
+## 6. Métricas exploratorias (contexto, no éxito)
+
+| Métrica | Cómo se mide |
+|---|---|
+| Consultas en mostrador, minutos por consulta, tiempo de recogida | Línea base de fase 0 frente a una semana del piloto (P: semana 5) |
+| Altas por QR, aperturas, mensajes de respaldo, tiempo de envío | Telemetría |
+| Campana: solicitudes por caso, tiempo hasta la respuesta, solicitudes pendientes al cierre, cómo se sintió quien la usó | Telemetría + pregunta al cierre |
+| "Me faltó un estado" | Registro en consola |
+| Señal de marca: la clínica menciona WardBell en su comunicación; reseñas sobre la información a familiares | Conversación con gerencia; reseñas públicas |
+| NPS del acompañante | Pregunta 0-10 |
+
+## 7. Condiciones de pausa o parada
+
+Se **pausa** el piloto en una clínica si:
+- hay un incidente de privacidad o un acceso indebido confirmado;
+- se transmite información clínica o una mala noticia por WardBell;
+- la Campana acumula solicitudes pendientes sin protocolo que las atienda;
+- el personal deja de enviar estados y la clínica no quiere corregirlo.
+
+Se **para** o se replantea el piloto si:
+- en la fase 0 el problema aparece pocas veces por caso, el decisor no lo ve prioritario o no hay acceso al decisor;
+- tras la pausa la causa no se puede corregir en una semana (P).
+
+## Historial de este documento
+
+| Fecha | Versión | Cambio |
+|---|---|---|
+| 2026-12-18 | 0.1 | Primer borrador a partir del documento de España, el guion comercial y las decisiones de Mauricio. |

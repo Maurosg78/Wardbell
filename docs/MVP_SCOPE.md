@@ -1,0 +1,138 @@
+# MVP Scope: piloto CMA Valencia
+
+Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: qué entra y qué no, funcionalidades, flujos y criterios de aceptación.
+
+El porqué de cada elemento está en [DECISION_LOG.md](DECISION_LOG.md). Junto a cada funcionalidad se indica la decisión de la que depende y su estado. Lo que dependa de una decisión **Propuesta** puede cambiar.
+
+## 1. Flujo que cubre el piloto
+
+Un único flujo: desde que el paciente llega a Admisión hasta que el acompañante pierde el acceso tras el alta, en una unidad de CMA de una clínica privada de Valencia, sin integraciones ([D-001](DECISION_LOG.md#d-001)).
+
+```
+Admisión            Acompañante             Enfermería               Alta
+crea el caso  →  se da de alta (QR o  →  envía estados en  →  marca el alta → acceso
++ autorización     invitación) y ve       2 toques; responde     caduca y se purga
+del paciente       la web de avisos       Campanas pendientes
+```
+
+## 2. Dentro y fuera del piloto
+
+| Dentro del piloto | Estado | Fuera del piloto | Estado |
+|---|---|---|---|
+| Consola del personal en español, usable en tablet y escritorio | Confirmado | Apps nativas | Aplazado |
+| Alta manual del caso en Admisión | Confirmado ([D-001](DECISION_LOG.md#d-001)) | Integración con historia clínica, admisión o agenda quirúrgica | Aplazado |
+| 1 contacto principal + hasta 2 secundarios | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Flujo de paciente inconsciente | Propuesto fuera ([D-024](DECISION_LOG.md#d-024)) |
+| Web del acompañante sin login ni descarga, en español e inglés | Confirmado ([D-012](DECISION_LOG.md#d-012)) | Valenciano, catalán y otras lenguas | Fuera ([D-012](DECISION_LOG.md#d-012)) |
+| Aviso neutro por canal externo + contenido solo en la web | Confirmado ([D-016](DECISION_LOG.md#d-016)) | Canal concreto (WhatsApp, SMS) | Propuesta ([D-013](DECISION_LOG.md#d-013)) |
+| Catálogo base de estados configurado por WardBell con cada clínica | Confirmado ([D-007](DECISION_LOG.md#d-007)) | Editor de catálogo para la clínica | v1.1 ([D-007](DECISION_LOG.md#d-007)) |
+| Variables de lista cerrada: lugar y demora | Confirmado ([D-008](DECISION_LOG.md#d-008)) | Variables con texto o números libres | Fuera |
+| Avisos de acción con confirmación, solo al principal | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Nota libre de 80 caracteres | Fase 2 si se justifica ([D-009](DECISION_LOG.md#d-009)) |
+| Campana Silenciosa, activable por clínica | Confirmado ([D-005](DECISION_LOG.md#d-005)) | Chat libre familia-personal | Fuera ([D-003](DECISION_LOG.md#d-003)) |
+| Caducidad del acceso y purga tras el alta | Propuesta en Valencia ([D-014](DECISION_LOG.md#d-014)) | Apple/Google Wallet | Propuesto fuera ([D-023](DECISION_LOG.md#d-023)) |
+| Registro de auditoría de envíos y accesos | Propuesto | Pantalla de sala de espera | Fuera |
+| Preguntas breves al acompañante al cierre | Propuesto ([PILOT_PLAN](PILOT_PLAN.md)) | Analítica entre clínicas, facturación automática | Fuera |
+| Informe semanal básico para la clínica | Propuesto | Segmentos recurrentes (dental, fisio, terapias) | Aplazado ([D-015](DECISION_LOG.md#d-015)) |
+
+## 3. Funcionalidades y criterios de aceptación
+
+Los criterios son verificables por una persona sin conocer el código. Las cifras marcadas con (P) son propuestas pendientes de confirmar.
+
+### F-01 Creación del caso y autorización del paciente
+Admisión introduce nombre de pila e inicial del apellido, y los teléfonos de 1 a 3 contactos, marcando el principal. Se registra quién autoriza, a quién se informa y que el paciente puede revocarlo.
+- Sin autorización registrada no se genera QR ni se envía nada.
+- La autorización se pide antes de la sedación.
+- El caso se crea en menos de 30 s (P) y genera un código de caso visible que nunca sirve como credencial.
+- Revocar la autorización corta el acceso de todos los contactos del caso en el momento.
+
+### F-02 Alta del acompañante
+Depende de [D-018](DECISION_LOG.md#d-018) (en conflicto) y [D-013](DECISION_LOG.md#d-013) (canal).
+- Opción provisional: QR de un solo uso, válido 15 min (P), con aprobación del teléfono por el mostrador; invitación por mensaje para contactos ausentes.
+- El alta se completa en menos de 15 s (P).
+- El acompañante da su propio consentimiento y ve el aviso de privacidad antes de recibir avisos.
+- Un QR fotografiado o reutilizado no da acceso.
+
+### F-03 Reasignación del contacto principal
+- Admisión o enfermería promueve a un secundario en un toque.
+- Los avisos de acción y las Campanas pendientes pasan al nuevo principal.
+- El cambio queda registrado.
+
+### F-04 Aviso neutro
+- El mensaje externo solo dice que hay un aviso nuevo, con remitente "WardBell", sin nombre, clínica, intervención ni estado.
+- El aviso llega en menos de 10 s en el 95 % de los casos (P).
+
+### F-05 Web del acompañante
+- Muestra nombre de pila y código de caso, línea de tiempo, selector ES/EN y el teléfono de la clínica para dudas médicas.
+- Muestra siempre, en lugar visible, el texto de emergencias y dudas médicas.
+- Funciona sin instalar nada y con el Wi-Fi de invitados; legible con texto ampliado (WCAG 2.1 AA).
+- Sin scripts de terceros (P, auditoría).
+
+### F-06 Envío de estado en un toque (enfermería)
+- De abrir la lista a estado enviado: menos de 3 s y como máximo 2 toques.
+- Sin pantalla de confirmación; "Deshacer" disponible durante 5 s (P).
+- No existe ningún campo de texto libre ([D-009](DECISION_LOG.md#d-009)).
+
+### F-07 Avisos de acción con confirmación
+- Solo llegan al contacto principal.
+- El principal confirma con "Voy de camino".
+- Sin confirmación en 5 min (P), se reenvía y se alerta a enfermería, que puede reasignar el principal.
+- El texto solo pide acercarse; nunca anticipa el contenido de la conversación ([D-003](DECISION_LOG.md#d-003), [C-07](RISKS_AND_OPEN_QUESTIONS.md#c-07)).
+
+### F-08 Campana Silenciosa
+Confirmado en [D-005](DECISION_LOG.md#d-005); parámetros en [D-006](DECISION_LOG.md#d-006) (Propuesta).
+- Se activa o desactiva por clínica.
+- En la web del acompañante hay tres estados visualmente distintos:
+  - **Enviada:** confirmación inmediata de que la solicitud se registró, con la hora.
+  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que el equipo responda. Ningún texto promete plazo ni respuesta inmediata.
+  - **Respondida:** la respuesta aparece en la línea de tiempo y la solicitud se cierra.
+- Texto fijo junto al botón: no es para urgencias; para una urgencia o una duda médica, acérquese al mostrador o llame a la clínica.
+- En la consola: indicador visual sin sonido ni vibración, con el tiempo transcurrido.
+- Responder cuesta 2 toques y solo se puede responder con estados del catálogo.
+- Cada clínica deja escrito antes del piloto quién atiende la Campana y qué pasa si sigue pendiente.
+- Provisional: solo el principal la usa; disponible 60 min tras el último estado; una solicitud cada 60 min; a los 10 min sin respuesta aparece también en el mostrador.
+
+### F-09 Variables de un toque
+- Lugar y demora, con lista cerrada definida con cada clínica.
+- Cada opción es un botón propio en la consola; máximo 4 por variable (P).
+
+### F-10 Alta, caducidad y purga
+- Al marcar el alta, el acceso caduca a las 4 h (Propuesta en Valencia, [D-014](DECISION_LOG.md#d-014)).
+- Antes de purgar, la autorización se entrega a la clínica.
+- Tras caducar, la web solo muestra que el enlace ya no está activo y el teléfono de la clínica.
+
+### F-11 Registro "Me faltó un estado"
+- Enfermería puede registrar en un toque que necesitó un estado que no existe, sin datos del paciente.
+
+## 4. Catálogo base
+
+El catálogo base y sus textos se acuerdan con cada clínica durante la configuración. El punto de partida es el catálogo del documento de España, con estas correcciones pendientes antes de usarlo ([C-09](RISKS_AND_OPEN_QUESTIONS.md#c-09)):
+- Sustituir "Su familiar" por el nombre de pila.
+- Eliminar "Es algo habitual" del estado "Se alarga".
+- Revisar "descansando tranquilo".
+- Revisar el aviso "Cirujano quiere hablar" ([C-07](RISKS_AND_OPEN_QUESTIONS.md#c-07)).
+
+No se incluyen estados del tipo "estable", "todo bien", complicaciones ni traslados: se comunican siempre en persona o por teléfono.
+
+## 5. Requisitos de seguridad y privacidad del piloto
+
+Expresados como requisitos, sin elegir tecnología ([D-022](DECISION_LOG.md#d-022)).
+
+**Escenarios de abuso que deben probarse antes del primer caso real** ([D-010](DECISION_LOG.md#d-010)):
+
+| # | Escenario | Resultado esperado |
+|---|---|---|
+| A1 | El acompañante reenvía el enlace a otra persona | El nuevo dispositivo no accede sin aprobación, o queda dentro del límite de dispositivos acordado |
+| A2 | Alguien fotografía el QR | El QR caducado o ya usado no da acceso |
+| A3 | Admisión elimina un contacto | Su acceso se corta al momento |
+| A4 | El paciente revoca la autorización | Se corta el acceso de todos los contactos |
+| A5 | Se pierde el teléfono del acompañante | El mostrador revoca ese dispositivo; el principal puede reasignarse |
+| A6 | Acceso tras la caducidad | Solo se ve la pantalla de enlace no activo |
+| A7 | Intentos repetidos con enlaces inventados | Se bloquean sin afectar a otros usuarios |
+| A8 | Previsualización automática del enlace por apps de mensajería | No consume ni altera el acceso |
+
+Además: auditoría de envíos y accesos sin datos de salud legibles; sesión del personal que caduca en tablets compartidas; contrato de encargado firmado y EIPD antes de datos reales ([PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real)).
+
+## Historial de este documento
+
+| Fecha | Versión | Cambio |
+|---|---|---|
+| 2026-12-18 | 0.1 | Primer borrador del alcance del piloto de Valencia. |
