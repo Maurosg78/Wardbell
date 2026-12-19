@@ -22,4 +22,12 @@ Estado: **Hecho** (código y test automático), **Parcial**, **Pendiente**, **Ma
 | RT-06 / A3 / A4 / A6 | Eliminar contacto, revocar autorización o caducar corta el acceso en el siguiente intento | `CompanionService.resolveSession` (sin caché) | `cases.test.ts` › A3, A4, A6 | Hecho |
 | ASVS V13/V14 | Configuración segura y cabeceras | `config.ts` (validación, sin producción), `security-headers.ts` | `config.test.ts`, `app.test.ts` | Hecho |
 | ASVS V16 | Errores y registros sin datos sensibles | `app.ts` (serializadores sin cuerpos, errores genéricos) | `app.test.ts` › no leaks | Hecho |
+| F-02 / D-018 / RT-05 | QR de un solo uso con aprobación en tablet por código corto; credencial distinta del acceso | `claims/claim-service.ts`, `POST /api/claim/request`, `POST /api/claim/poll` | `claims.test.ts` › QR claim | Parcial (falta la web y las rutas del personal, hito A) |
+| F-03 | Promover a un secundario a principal | `ClaimService.promoteToPrimary` | `claims.test.ts` › F-03 | Hecho (servicio) |
+| Q-15 (P) | Máximo 2 dispositivos por contacto | `ClaimService` (`maxDevicesPerContact`) | `claims.test.ts` › device limit | Hecho (valor provisional) |
+| A1 | Un enlace reenviado no da acceso | Aviso sin token; invitación de un solo uso | `cases.test.ts` › neutral text; `claims.test.ts` › forwarded invitation | Hecho |
+| A2 | QR fotografiado | Código corto + rechazo del resto; caducidad 15 min | `claims.test.ts` › A2 | Parcial (falta la prueba manual con personas) |
+| A5 | Revocar un móvil perdido | `ClaimService.revokeDevice` | `claims.test.ts` › A5 | Hecho (servicio) |
+| A7 | Intentos con enlaces inventados | Límite de peticiones global y de 10/min en reclamación; respuesta única 404 | `app.test.ts`, `claims.test.ts` › A7 | Hecho |
+| A8 | Previsualización de enlaces | Sin rutas GET de reclamación; token en el fragmento | `claims.test.ts` › A8 | Parcial (falta la prueba manual en apps reales) |
 | A2, A8, A15 (final) | Ver [marco técnico §8](TECHNICAL_FRAMEWORK_ES.md#8-plan-de-pruebas-de-abuso) | — | — | Manual/externo |

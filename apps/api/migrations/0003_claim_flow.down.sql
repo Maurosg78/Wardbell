@@ -1,0 +1,9 @@
+DROP INDEX companion_access_one_active;
+DROP INDEX device_access_idx;
+DROP INDEX claim_request_token_idx;
+ALTER TABLE claim_request
+  DROP COLUMN request_secret_hash,
+  DROP COLUMN delivered_at,
+  DROP COLUMN privacy_accepted_at,
+  DROP COLUMN language,
+  DROP COLUMN whatsapp_optin;

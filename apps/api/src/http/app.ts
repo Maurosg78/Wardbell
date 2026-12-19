@@ -1,5 +1,6 @@
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
 import type { Db } from '../db/pool.js';
 import { DomainError } from '../domain-errors.js';
@@ -8,9 +9,12 @@ import { registerSecurityHeaders } from './security-headers.js';
 export type AppDeps = {
   db: Db;
   companion?: CompanionService;
+  claims?: ClaimService;
   logLevel?: string;
   /** Requests per minute per client address (ASVS V2.4 anti-automation; abuse scenario A7). */
   rateLimitPerMinute?: number;
+  /** Stricter limit for the claim endpoints (A7). */
+  claimRateLimitPerMinute?: number;
 };
 
 export const SESSION_COOKIE = 'wb_session';
@@ -23,6 +27,11 @@ const DOMAIN_STATUS: Readonly<Record<DomainError['code'], number>> = {
   no_authorization: 409,
   undo_window_closed: 409,
 };
+
+/** Session cookie: never readable by scripts, never sent cross-site, HTTPS only. */
+export function sessionCookie(token: string): string {
+  return `${SESSION_COOKIE}=${token}; Path=/api; HttpOnly; Secure; SameSite=Strict`;
+}
 
 /** Minimal cookie reader; avoids a dependency for one header. */
 export function readCookie(header: string | undefined, name: string): string | undefined {
@@ -95,6 +104,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       const lang = q === 'es' || q === 'en' ? q : ctx.language;
       return reply.send(await companion.timeline(ctx, lang));
     });
+  }
+
+  const claims = deps.claims;
+  if (claims) {
+    // F-02. POST only: opening a link or a preview bot never reaches these (RT-04, A8).
+    const strict = {
+      config: { rateLimit: { max: deps.claimRateLimitPerMinute ?? 10, timeWindow: '1 minute' } },
+    };
+    app.post('/api/claim/request', strict, async (req, reply) => {
+      const result = await claims.requestClaim(req.body as never);
+      if (result.status === 'linked') {
+        return reply
+          .header('set-cookie', sessionCookie(result.sessionToken))
+          .send({ status: 'linked' });
+      }
+      return reply.status(202).send(result);
+    });
+    app.post<{ Body: { requestSecret?: unknown } }>(
+      '/api/claim/poll',
+      strict,
+      async (req, reply) => {
+        const result = await claims.poll(req.body.requestSecret);
+        if (result.status === 'linked') {
+          return reply
+            .header('set-cookie', sessionCookie(result.sessionToken))
+            .send({ status: 'linked' });
+        }
+        return reply.status(result.status === 'closed' ? 410 : 202).send(result);
+      },
+    );
   }
 
   return app;
