@@ -1,6 +1,6 @@
 # Assumptions and Validation
 
-Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: hipótesis, evidencia, prueba prevista, responsable y criterio para confirmar o descartar.
+Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: hipótesis, evidencia, prueba prevista, responsable y criterio para confirmar o descartar.
 
 Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra la consecuencia en [DECISION_LOG.md](DECISION_LOG.md). Las métricas y umbrales del piloto se definen en [PILOT_PLAN.md](PILOT_PLAN.md); aquí solo se enlazan.
 
@@ -23,14 +23,15 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 | [H-10](#h-10) | Un precio por centro en tramos por casos es aceptable | Alto | Cierre del piloto | Sin probar |
 | [H-11](#h-11) | Con estados solo logísticos, WardBell no es producto sanitario | Alto | Antes del piloto (legal) | Sin probar |
 | [H-12](#h-12) | Los avisos no hacen que el acompañante se sienta tratado de forma impersonal | Alto | Piloto | Sin probar |
+| [H-13](#h-13) | Ajustar la disponibilidad de la Campana a la duración típica de la intervención puede mejorar el momento en que el acompañante puede pedir una actualización | Medio | Fase 0 (datos) y piloto | Sin probar |
 
 ---
 
 ### H-01
 **La incertidumbre del acompañante durante la CMA es frecuente y la clínica la reconoce como problema**
 - **Evidencia disponible:** guías de CMA de clínicas de Valencia que dicen "espere en la sala y le llamaremos"; al menos ocho hospitales españoles han montado sistemas propios desde 2017 (informe de España). No hay observación propia.
-- **Prueba prevista:** fase 0 en 2 clínicas: contar consultas e interrupciones por caso, veces que no se localiza al acompañante y momentos sin información.
-- **Confirmar si:** el problema aparece en la mayoría de los casos observados y el personal lo reconoce. (Umbral exacto pendiente: [Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05).)
+- **Prueba prevista:** fase 0 de dos semanas en 2 clínicas, antes de programar ([D-020](DECISION_LOG.md#d-020)): contar consultas e interrupciones por caso, veces que no se localiza al acompañante y momentos sin información.
+- **Confirmar si:** el problema aparece en la mayoría de los casos observados y el personal lo reconoce. (Umbral exacto pendiente: [Q-18](RISKS_AND_OPEN_QUESTIONS.md#q-18).)
 - **Descartar si:** aparece pocas veces por caso o la clínica no lo considera relevante.
 - **Responsable:** Mauricio.
 
@@ -108,8 +109,22 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 - **Descartar si:** aparecen comentarios de trato impersonal o de malas noticias recibidas por el móvil.
 - **Responsable:** Mauricio.
 
+### H-13
+**Ajustar la disponibilidad de la Campana a la duración típica de la intervención puede mejorar el momento en que el acompañante puede pedir una actualización**
+- **Origen:** idea de conversaciones recientes, registrada como [D-025](DECISION_LOG.md#d-025) (Propuesta).
+- **Evidencia disponible:** ninguna.
+- **Naturaleza:** hipótesis para orientar una decisión futura. El piloto mantiene la ventana fija de [D-006](DECISION_LOG.md#d-006), así que **no prueba directamente el efecto** de una ventana adaptativa; solo reúne indicios para decidir si merece la pena construirla y probarla después.
+- **Evidencia que puede obtenerse sin implementar el ajuste:**
+  - *Fase 0:* duración real agrupada por categoría amplia de intervención y minuto en que el acompañante hace su primera consulta, para ver si las curvas difieren entre categorías.
+  - *Piloto con ventana fija:* a qué minuto tras el último estado se pide la Campana y cuántas veces se intenta mientras está bloqueada (solo si contar esos intentos no exige registrar el tipo de intervención).
+- **Protección de datos:** la medición de la fase 0 no identifica pacientes: hoja anónima, sin nombres, número de historia ni fechas de nacimiento; categorías amplias (por ejemplo, "oftalmología", "traumatología"), resultados solo agregados. Queda sujeta a la revisión del DPD de la clínica y, si procede, a la EIPD antes de empezar.
+- **Indicio a favor si:** las duraciones y el momento de la primera consulta difieren claramente entre categorías, y en el piloto se concentran intentos con la Campana bloqueada en algunos casos.
+- **Indicio en contra si:** las duraciones son parecidas, o registrar el tipo de intervención añadiría tiempo en Admisión o datos clínicos al sistema.
+- **Responsable:** Mauricio.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador con 12 hipótesis. |
+| 2026-12-18 | 0.2 | H-01: fase 0 de dos semanas y umbral en Q-18. Nueva H-13 (ventana de la Campana por tipo de intervención), descrita como hipótesis orientativa: qué evidencia se obtiene sin implementar el ajuste y medición sin identificar pacientes. |

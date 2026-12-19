@@ -1,6 +1,6 @@
 # Pilot Plan: CMA Valencia
 
-Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
+Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
 
 Las hipótesis que este plan pone a prueba están en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md). El alcance funcional, en [MVP_SCOPE.md](MVP_SCOPE.md). Las cifras marcadas con (P) son propuestas pendientes de confirmar.
 
@@ -23,12 +23,12 @@ Por cada clínica se deja escrito antes de empezar: el decisor de compra, la per
 
 | Fase | Duración | Qué pasa | Salida |
 |---|---|---|---|
-| Fase 0: observación | 1 a 2 semanas (P) | Observar turnos reales, medir la línea base, hablar con el decisor | Decisión de seguir, cambiar o parar |
+| Fase 0: observación | 2 semanas, antes de programar (confirmado, [D-020](DECISION_LOG.md#d-020)) | Observar turnos reales, medir la línea base, hablar con el decisor | Decisión de seguir, cambiar o parar |
 | Preparación | Por definir | Paquete legal, configuración del catálogo, pruebas de abuso, formación | Criterios de entrada cumplidos |
 | Piloto | 6 a 8 semanas (P) | Uso real con criterios firmados | Datos y oferta de pago |
 | Cierre | 1 semana | Oferta con precio cerrado y decisión del comprador | Resultado del piloto |
 
-Hay una contradicción abierta sobre si la observación cuenta dentro de las 8 semanas ([C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08)).
+Está confirmado que la observación va antes de programar. Sigue abierto si esas dos semanas cuentan dentro de las 6-8 semanas del piloto o se suman a ellas ([Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05)).
 
 ## 3. Línea base (fase 0)
 
@@ -39,6 +39,7 @@ Hay una contradicción abierta sobre si la observación cuenta dentro de las 8 s
 | Veces que no se localiza al acompañante cuando se le necesita | Registro de enfermería y observación | Supervisora + Mauricio |
 | Tiempo desde "listo para salir" hasta la salida real | Hora anotada | Enfermería URPA |
 | Momentos del día en que el acompañante se queda sin información | Observación y conversación | Mauricio |
+| Duración real por categoría amplia de intervención y momento en que el acompañante empieza a preguntar | Hoja anónima: categoría, hora de entrada y salida de quirófano, hora de la primera consulta del acompañante. Sin nombres, número de historia ni datos que identifiquen al paciente; solo resultados agregados. Sujeto a revisión del DPD de la clínica | Mauricio + enfermería (indicio para [D-025](DECISION_LOG.md#d-025) / [H-13](ASSUMPTIONS_AND_VALIDATION.md#h-13)) |
 | Prioridad y presupuesto para el decisor | Conversación con gerencia | Mauricio |
 
 ## 4. Criterios de éxito
@@ -52,7 +53,7 @@ Hay una contradicción abierta sobre si la observación cuenta dentro de las 8 s
 | Adopción | Estados enviados por caso y estados omitidos en picos | Registro de envíos frente al flujo observado | Mínimo acordado con cada clínica | Propuesta |
 | Seguridad | Incidentes de privacidad | Incidentes reportados | 0 | Propuesta |
 
-**Lo que no cuenta como éxito por sí solo:** satisfacción declarada, NPS alto, aperturas, rapidez de envío ni reducción de llamadas. Sin decisión de compra, el piloto no se da por validado ([D-011](DECISION_LOG.md#d-011)).
+**Lo que no cuenta como éxito por sí solo** ([D-011](DECISION_LOG.md#d-011)): satisfacción declarada, NPS alto, aperturas, rapidez de envío ni reducción de llamadas. Sin una oferta de pago concreta y una decisión real del comprador, el piloto no se da por validado.
 
 ## 5. Criterios de entrada (antes del primer caso real)
 
@@ -71,7 +72,7 @@ Hay una contradicción abierta sobre si la observación cuenta dentro de las 8 s
 |---|---|
 | Consultas en mostrador, minutos por consulta, tiempo de recogida | Línea base de fase 0 frente a una semana del piloto (P: semana 5) |
 | Altas por QR, aperturas, mensajes de respaldo, tiempo de envío | Telemetría |
-| Campana: solicitudes por caso, tiempo hasta la respuesta, solicitudes pendientes al cierre, cómo se sintió quien la usó | Telemetría + pregunta al cierre |
+| Campana: solicitudes por caso, tiempo hasta la respuesta de enfermería, solicitudes pendientes al cierre, cómo se sintió quien la usó | Telemetría + pregunta al cierre |
 | "Me faltó un estado" | Registro en consola |
 | Señal de marca: la clínica menciona WardBell en su comunicación; reseñas sobre la información a familiares | Conversación con gerencia; reseñas públicas |
 | NPS del acompañante | Pregunta 0-10 |
@@ -93,3 +94,4 @@ Se **para** o se replantea el piloto si:
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador a partir del documento de España, el guion comercial y las decisiones de Mauricio. |
+| 2026-12-18 | 0.2 | Fase 0: dos semanas antes de programar (D-020). Línea base: duración por categoría de intervención sin identificar pacientes y sujeta a revisión del DPD (indicio para D-025). Campana: tiempo hasta la respuesta de enfermería. |

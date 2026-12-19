@@ -1,6 +1,6 @@
 # Risks and Open Questions
 
-Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
+Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
 
 Cuando una pregunta o contradicción se resuelve, se marca como **Cerrada** con enlace a la decisión en [DECISION_LOG.md](DECISION_LOG.md). No se borra.
 
@@ -12,17 +12,17 @@ Sin respuesta, no se pueden cerrar los criterios de aceptación ni firmar el pil
 
 | Prioridad | ID | Pregunta | Qué bloquea | Opción que propongo |
 |---|---|---|---|---|
-| 1 | <a id="q-01"></a>Q-01 | **¿Quién atiende la Campana y cuándo cuenta como respondida?** En el documento de España, el mostrador puede contestar "El equipo le informará en breve" a los 10 min. ¿Eso cierra la solicitud o debe seguir pendiente hasta que responda enfermería? | Criterios de F-08, protocolo por clínica, métricas de la Campana | La respuesta genérica del mostrador **no** cierra la solicitud: queda como "pendiente, el equipo está avisado" hasta que enfermería responda con un estado del catálogo. |
-| 2 | <a id="q-02"></a>Q-02 | **¿Qué canal usamos en Valencia para el aviso neutro: WhatsApp + SMS de respaldo, o solo SMS + web?** | Flujo de alta, paquete legal, lista de subencargados, coste por caso | Mantener WhatsApp como propuesta solo si el abogado o DPD lo valida (H-09); preparar SMS + web como alternativa equivalente. |
-| 3 | <a id="q-03"></a>Q-03 | **¿Cómo se da de alta el acompañante con el QR?** El MVP de EE. UU. decidió "QR = mismo enlace"; la auditoría pide QR de un solo uso con aprobación en la tablet. | F-02, escenarios de abuso A1-A2, tiempo de Admisión | QR de un solo uso con aprobación en la tablet para Valencia. |
-| 4 | <a id="q-04"></a>Q-04 | **¿Confirmas el criterio principal "al menos 1 clínica firma al precio ofrecido" y que la oferta será por centro en tramos por casos al mes?** No hace falta la cifra ahora, sí el formato. | Criterios que se firman con la clínica antes de empezar | Sí a ambos; la cifra sale del modelo de precio antes del cierre. |
-| 5 | <a id="q-05"></a>Q-05 | **¿La fase 0 de observación va antes del piloto o dentro de sus 8 semanas? ¿Qué umbral decide seguir o parar?** | Calendario, compromiso con la clínica, criterio de parada | Fase 0 de 1-2 semanas antes del piloto, fuera de las 8 semanas. Seguir si el decisor lo ve prioritario y el problema aparece en la mayoría de los casos observados. |
-| 6 | <a id="q-06"></a>Q-06 | **¿Quién hace la revisión legal (abogado o DPD) y con qué presupuesto? ¿WardBell designa DPD propio o externo?** | Uso de datos reales: contrato de encargado, EIPD, textos de autorización y privacidad | DPD externo y revisión legal acotada a un paquete reutilizable para todas las clínicas del piloto. |
+| 1 | <a id="q-02"></a>Q-02 | **¿Qué canal usamos en Valencia para el aviso neutro: WhatsApp + SMS de respaldo, o solo SMS + web?** | Flujo de alta, paquete legal, lista de subencargados, coste por caso | Mantener WhatsApp como propuesta solo si el abogado o DPD lo valida (H-09); preparar SMS + web como alternativa equivalente. |
+| 2 | <a id="q-03"></a>Q-03 | **¿Cómo se da de alta el acompañante con el QR?** El MVP de EE. UU. decidió "QR = mismo enlace"; la auditoría pide QR de un solo uso con aprobación en la tablet. | F-02, escenarios de abuso A1-A2, tiempo de Admisión | QR de un solo uso con aprobación en la tablet para Valencia. |
+| 3 | <a id="q-04"></a>Q-04 | **¿Confirmas el criterio principal "al menos 1 clínica firma al precio ofrecido" y que la oferta será por centro en tramos por casos al mes?** No hace falta la cifra ahora, sí el formato. | Criterios que se firman con la clínica antes de empezar | Sí a ambos; la cifra sale del modelo de precio antes del cierre. |
+| 4 | <a id="q-05"></a>Q-05 | **¿Las dos semanas de observación cuentan dentro de las 6-8 semanas del piloto o se suman a ellas?** Ya está confirmado que van antes de programar ([D-020](DECISION_LOG.md#d-020)). | Calendario y duración que se compromete con la clínica | Se suman: 2 semanas de observación + 6-8 semanas de uso real, para que el piloto mida uso completo. |
+| 5 | <a id="q-06"></a>Q-06 | **¿Quién hace la revisión legal (abogado o DPD) y con qué presupuesto? ¿WardBell designa DPD propio o externo?** | Uso de datos reales: contrato de encargado, EIPD, textos de autorización y privacidad | DPD externo y revisión legal acotada a un paquete reutilizable para todas las clínicas del piloto. |
 
 ### 1.2 No bloquean: opción provisional, pendiente de confirmar
 
 | ID | Pregunta | Opción provisional (pendiente de confirmar) |
 |---|---|---|
+| <a id="q-01"></a>Q-01 | **Campana: ¿puede el mostrador enviar un mensaje intermedio a los 10 min, y quién de enfermería responde en cada clínica?** Ya está decidido que ese mensaje no cierra la solicitud ([D-005](DECISION_LOG.md#d-005)). Antes era bloqueante; ahora tiene opción provisional. | Sí: el mostrador puede enviar "El equipo está avisado y le informará en breve", que aparece en la línea de tiempo sin cambiar el estado a respondida. Cada clínica nombra el rol de enfermería que responde. |
 | <a id="q-07"></a>Q-07 | ¿Solo el contacto principal puede usar la Campana? | Sí, solo el principal, para no multiplicar solicitudes. |
 | <a id="q-08"></a>Q-08 | ¿La caducidad de 4 h es configurable entre 2 y 24 h o la clínica solo puede acortarla? | 4 h por defecto; la clínica solo puede acortar. |
 | <a id="q-09"></a>Q-09 | ¿Cómo se redacta el aviso de que alguien quiere hablar con el acompañante? | "El equipo quiere hablar con usted. Por favor, acérquese a [lugar]." Sin nombrar al cirujano. |
@@ -33,6 +33,8 @@ Sin respuesta, no se pueden cerrar los criterios de aceptación ni firmar el pil
 | <a id="q-14"></a>Q-14 | ¿Quién aprueba cambios del catálogo durante el piloto? | WardBell propone y la supervisora de enfermería de la clínica aprueba. |
 | <a id="q-15"></a>Q-15 | ¿Límite de dispositivos por contacto y cómo se aprueba uno nuevo? | 2 dispositivos; el tercero requiere aprobación del mostrador. |
 | <a id="q-16"></a>Q-16 | ¿Hay estados mínimos obligatorios por caso? | Sí: al menos "Admitido", "En quirófano", "Fin de intervención" y "Alta"; el resto según clínica. |
+| <a id="q-17"></a>Q-17 | ¿La ventana de la Campana se ajusta a la duración típica de cada intervención ([D-025](DECISION_LOG.md#d-025))? Afecta a MVP_SCOPE F-01 y F-08, D-006, PILOT_PLAN y H-13. | No por ahora: se mantiene la ventana fija de 60 min (configurable 30-90) y la fase 0 recoge duraciones por tipo para decidir. |
+| <a id="q-18"></a>Q-18 | ¿Qué umbral de la fase 0 decide seguir, cambiar o parar? (Antes iba dentro de Q-05.) | Seguir si el decisor lo ve prioritario y el problema aparece en la mayoría de los casos observados. |
 
 ## 2. Contradicciones detectadas
 
@@ -45,9 +47,9 @@ Ninguna se ha resuelto en silencio. Cada una queda abierta hasta que Mauricio de
 | <a id="c-03"></a>C-03 | Idiomas · **Cerrada** | Documento de España: "catalán y valenciano, candidatos de fase 2" | Mauricio: solo español e inglés, sin lenguas cooficiales | Cerrada por [D-012](DECISION_LOG.md#d-012) (Confirmada): valenciano y catalán fuera también de la fase 2 |
 | <a id="c-04"></a>C-04 | Alta por QR | Decisión del MVP EE. UU.: el QR es el mismo enlace del SMS | Auditoría y documento de España: QR de un solo uso, 15 min, aprobado en la tablet | [D-018](DECISION_LOG.md#d-018), [Q-03](#q-03) |
 | <a id="c-05"></a>C-05 | Métricas de éxito | MVP EE. UU.: éxito si se cumplen adopción + 2 de impacto (−40 % llamadas, −20 % recogida, satisfacción ≥ 4,5, ≥ 2 contratos) | Mauricio: llamadas y boxes son exploratorios; satisfacción sola no basta; criterio principal = oferta de pago y decisión del comprador. Documento de España: ≥ 1 clínica firma. | [D-004](DECISION_LOG.md#d-004), [D-011](DECISION_LOG.md#d-011) |
-| <a id="c-06"></a>C-06 | Campana respondida | Documento de España: a los 10 min el mostrador puede responder "El equipo le informará en breve" | Mauricio: la solicitud permanece pendiente hasta que enfermería responda | [D-006](DECISION_LOG.md#d-006), [Q-01](#q-01) |
+| <a id="c-06"></a>C-06 | Campana respondida · **Cerrada** | Documento de España: a los 10 min el mostrador puede responder "El equipo le informará en breve" | Mauricio: la solicitud permanece pendiente hasta que enfermería responda | Cerrada por [D-005](DECISION_LOG.md#d-005): el mensaje del mostrador no la cierra. Queda abierto si ese mensaje existe ([Q-01](#q-01)) |
 | <a id="c-07"></a>C-07 | Aviso de conversación | Catálogo (ambos documentos): "El cirujano quiere hablar con usted" | Guion comercial: "El equipo quiere hablar con usted"; principio de no dejar al familiar interpretando una mala noticia | [D-003](DECISION_LOG.md#d-003), [Q-09](#q-09) |
-| <a id="c-08"></a>C-08 | Duración del piloto | Guion: 8 semanas = 1 de observación + 7 con WardBell | Documento de España: fase 0 de 1-2 semanas antes de programar, y piloto de 6 a 8 semanas | [D-020](DECISION_LOG.md#d-020), [Q-05](#q-05) |
+| <a id="c-08"></a>C-08 | Duración del piloto · **Parcialmente resuelta** | Guion: 8 semanas = 1 de observación + 7 con WardBell | Documento de España: fase 0 de 1-2 semanas antes de programar, y piloto de 6 a 8 semanas | Resuelto por [D-020](DECISION_LOG.md#d-020): 2 semanas de observación antes de programar. El guion comercial se ha corregido para reflejarlo (18-dic). Abierto: si cuentan dentro de las 6-8 semanas ([Q-05](#q-05)) |
 | <a id="c-09"></a>C-09 | Copy | Catálogos: "Su familiar", "Es algo habitual" / "This is common", "descansando tranquilo" / "resting comfortably" | Decisiones de copy de Mauricio: usar el nombre de pila; rechazados "su familiar", "esto es habitual" y "descansando cómodamente" | [Q-10](#q-10) |
 | <a id="c-10"></a>C-10 | Caducidad configurable | Ambos documentos: configurable entre 2 y 24 h | Decisión de arquitectura de EE. UU.: la clínica solo puede acortar | [D-014](DECISION_LOG.md#d-014), [Q-08](#q-08) |
 | <a id="c-11"></a>C-11 | Arquitectura | Documento de España marca como "Diseñado" la región de nube, el borrado criptográfico, etc. | Mauricio: no se elige arquitectura técnica todavía | [D-022](DECISION_LOG.md#d-022) |
@@ -72,17 +74,20 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | R-09 | El precio aceptable no cubre el coste de servir | Media | Alto | Precio derivado del modelo; oferta real al cierre | H-10 |
 | R-10 | WardBell se considera producto sanitario | Baja | Alto | Estados solo logísticos; consulta a especialista | H-11 |
 | R-11 | Todo depende de una sola persona (observación, venta, configuración, soporte) | Alta | Medio | Acotar a 2 clínicas; documentar procedimientos | Q-13 |
+| R-12 | **Documental:** los documentos de referencia (MVP EE. UU., Fase 1 España) siguen con textos y cifras superadas y pueden reutilizarse por error en material para clínicas | Media | Medio | `docs/` es la referencia de trabajo; lo que no está confirmado queda abierto ([README §5](README.md#5-estrategia-de-resolución-de-conflictos)); cada diferencia queda como `C-##` | C-01 a C-14 |
+| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio acepta que sea público por ahora (18-dic: "súbelos todos por ahora, luego cambio la visibilidad") y piensa pasarlo a privado más adelante, sin fecha fijada. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir | — |
+| R-14 | **Documental:** existe una copia de `docs/` en los archivos del proyecto además del repositorio y pueden divergir | Media | Bajo | El repositorio es la versión de trabajo; la copia del proyecto solo se usa para compartir y se sobrescribe desde el repositorio | — |
 
 ## 4. Bloqueos actuales
 
-- El repositorio de GitHub no se ha podido crear desde la sesión de Claude; Mauricio lo crea y se vincula después.
 - No hay revisión legal contratada (Q-06): bloquea el uso de datos reales, no la fase 0.
+- Siguen abiertas las preguntas bloqueantes Q-02 a Q-06.
 
 ## 5. Próximos pasos
 
-1. Mauricio revisa esta base documental y responde Q-01 a Q-06.
+1. Mauricio revisa esta base documental y responde Q-02 a Q-06.
 2. Registrar sus respuestas en DECISION_LOG y cerrar las contradicciones afectadas.
-3. Confirmar o corregir las opciones provisionales Q-07 a Q-16.
+3. Confirmar o corregir las opciones provisionales Q-01 y Q-07 a Q-18.
 4. Elegir las 2 clínicas de la fase 0 y pedir la conversación con la supervisora y con gerencia.
 5. Preparar la hoja de observación de la fase 0 (documento, sin código).
 6. Solo después de la revisión: decidir arquitectura técnica (D-022) y empezar a construir.
@@ -92,4 +97,4 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador: 16 preguntas, 14 contradicciones y 11 riesgos. |
-| 2026-12-18 | 0.2 | C-03 cerrada por D-012. |
+| 2026-12-18 | 0.2 | C-03 cerrada por D-012. C-06 cerrada por D-005. Q-01 deja de ser bloqueante (opción provisional). Nueva Q-17. Q-05 acotada a si la observación cuenta dentro del piloto; el umbral pasa a Q-18. C-08 parcialmente resuelta por D-020. Nuevos riesgos documentales R-12 a R-14. Bloqueo del repositorio resuelto. R-13 recoge que el repositorio es público por ahora y qué no se publica. |

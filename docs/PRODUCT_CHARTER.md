@@ -1,6 +1,6 @@
 # Product Charter: WardBell
 
-Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: propósito, problema, usuarios, propuesta de valor, principios y límites.
+Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: propósito, problema, usuarios, propuesta de valor, principios y límites.
 
 El estado de cada decisión citada aquí vive en [DECISION_LOG.md](DECISION_LOG.md). Las hipótesis, en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md).
 
@@ -25,7 +25,7 @@ Hoy la práctica habitual en la privada es "espere en la sala y le llamaremos". 
 | Comprador | Gerencia o dirección de una clínica privada con CMA en Valencia | Diferenciar la experiencia de su clínica con poco esfuerzo y sin obra, hardware ni integración |
 | Enfermería | Preoperatorio, quirófano, URPA, readaptación al medio | Informar sin perder tiempo clínico: enviar un estado en segundos, sin escribir |
 | Admisión / mostrador | Personal administrativo | Dar de alta al acompañante rápido y recibir menos preguntas repetidas |
-| Acompañante principal | Persona vinculada que designa el paciente | Saber qué pasa, poder alejarse, enterarse a tiempo cuando debe acercarse, pedir una actualización sin molestar |
+| Acompañante principal | Persona vinculada que designa el paciente | Saber qué pasa, poder alejarse, enterarse a tiempo cuando debe acercarse, pedir una actualización de forma discreta, sentirse partícipe de la espera |
 | Acompañantes secundarios | Hasta 2 personas más | Saber qué pasa, sin recibir avisos de acción |
 | Paciente | Persona intervenida | Decidir a quién se informa y poder revocarlo |
 
@@ -73,3 +73,4 @@ Hoy la práctica habitual en la privada es "espere en la sala y le llamaremos". 
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador a partir de los documentos de referencia y de los principios vigentes de Mauricio. |
+| 2026-12-18 | 0.2 | Necesidad del acompañante principal reformulada: pedir una actualización no se presenta como una molestia. |

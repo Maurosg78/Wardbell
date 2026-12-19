@@ -1,6 +1,6 @@
 # MVP Scope: piloto CMA Valencia
 
-Versión 0.1 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: qué entra y qué no, funcionalidades, flujos y criterios de aceptación.
+Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: qué entra y qué no, funcionalidades, flujos y criterios de aceptación.
 
 El porqué de cada elemento está en [DECISION_LOG.md](DECISION_LOG.md). Junto a cada funcionalidad se indica la decisión de la que depende y su estado. Lo que dependa de una decisión **Propuesta** puede cambiar.
 
@@ -78,17 +78,18 @@ Depende de [D-018](DECISION_LOG.md#d-018) (en conflicto) y [D-013](DECISION_LOG.
 - El texto solo pide acercarse; nunca anticipa el contenido de la conversación ([D-003](DECISION_LOG.md#d-003), [C-07](RISKS_AND_OPEN_QUESTIONS.md#c-07)).
 
 ### F-08 Campana Silenciosa
-Confirmado en [D-005](DECISION_LOG.md#d-005); parámetros en [D-006](DECISION_LOG.md#d-006) (Propuesta).
+Confirmado en [D-005](DECISION_LOG.md#d-005), incluida la persistencia visual; parámetros en [D-006](DECISION_LOG.md#d-006) (Propuesta); ventana ajustada a la intervención en [D-025](DECISION_LOG.md#d-025) (Propuesta, idea por validar).
 - Se activa o desactiva por clínica.
 - En la web del acompañante hay tres estados visualmente distintos:
   - **Enviada:** confirmación inmediata de que la solicitud se registró, con la hora.
-  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que el equipo responda. Ningún texto promete plazo ni respuesta inmediata.
-  - **Respondida:** la respuesta aparece en la línea de tiempo y la solicitud se cierra.
+  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que enfermería responda. Ningún texto promete plazo ni respuesta inmediata.
+  - **Respondida:** solo cuando enfermería responde con un estado del catálogo; la respuesta aparece en la línea de tiempo y la solicitud se cierra.
+- Un mensaje intermedio de otra persona (por ejemplo, del mostrador) no cambia el estado a respondida ([D-005](DECISION_LOG.md#d-005); si ese mensaje existe es [Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)).
 - Texto fijo junto al botón: no es para urgencias; para una urgencia o una duda médica, acérquese al mostrador o llame a la clínica.
-- En la consola: indicador visual sin sonido ni vibración, con el tiempo transcurrido.
+- En la consola: indicador visual sin sonido ni vibración, con el tiempo transcurrido, que sigue activo hasta que enfermería responde.
 - Responder cuesta 2 toques y solo se puede responder con estados del catálogo.
 - Cada clínica deja escrito antes del piloto quién atiende la Campana y qué pasa si sigue pendiente.
-- Provisional: solo el principal la usa; disponible 60 min tras el último estado; una solicitud cada 60 min; a los 10 min sin respuesta aparece también en el mostrador.
+- Provisional ([D-006](DECISION_LOG.md#d-006)): solo el principal la usa; disponible 60 min tras el último estado; una solicitud cada 60 min; a los 10 min sin respuesta aparece también en el mostrador. La idea de ajustar la ventana a la duración típica de la intervención ([D-025](DECISION_LOG.md#d-025)) no sustituye estos valores mientras no se confirme.
 
 ### F-09 Variables de un toque
 - Lugar y demora, con lista cerrada definida con cada clínica.
@@ -136,3 +137,4 @@ Además: auditoría de envíos y accesos sin datos de salud legibles; sesión de
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador del alcance del piloto de Valencia. |
+| 2026-12-18 | 0.2 | F-08: respondida solo por enfermería, persistencia visual y referencia a D-025. Idiomas: valenciano y catalán fuera también de fase 2. |

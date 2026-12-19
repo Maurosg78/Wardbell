@@ -1,6 +1,6 @@
 # Base documental de WardBell
 
-Versión 0.1 · 2026-12-18 · Borrador pendiente de revisión por Mauricio
+Versión 0.2 · 2026-12-18 · Borrador pendiente de revisión por Mauricio
 
 Esta carpeta marca los límites de la cancha y las reglas del juego antes de jugar. Mientras no esté revisada, **no se escribe código, no se instalan dependencias y no se elige arquitectura técnica**.
 
@@ -56,7 +56,41 @@ Cuando se acuerde una decisión o cambie el alcance:
 3. Añadir una línea en `CHANGELOG.md`.
 4. Si la decisión resuelve una pregunta (`Q-##`) o contradicción (`C-##`), marcarla como cerrada con enlace a la decisión.
 
-## 5. Documentos de referencia (contexto, no aprobados en bloque)
+## 5. Estrategia de resolución de conflictos
+
+Un conflicto es cualquier diferencia entre dos fuentes sobre lo mismo: dos documentos de `docs/`, un documento de referencia y una decisión, o una conversación reciente y lo que está escrito.
+
+### 5.1 Qué fuente prevalece
+
+De mayor a menor:
+
+1. **Lo que Mauricio dice expresamente**, en el proyecto o en una revisión. Hasta que se registra, se trata como pendiente de registrar, no como ya aplicado.
+2. **`DECISION_LOG.md`**, para el estado de cualquier decisión.
+3. **El documento que es fuente principal del tema** (tabla del §2), para el detalle.
+4. **Los demás documentos de `docs/`**, que solo resumen y enlazan.
+5. **Los documentos de referencia** (§6), que son contexto histórico. `docs/` prevalece sobre ellos como referencia de trabajo, pero eso no convierte en decidido lo que en `docs/` es solo una propuesta (ver §5.3).
+
+Dentro del mismo nivel prevalece lo más reciente. Una propuesta, una hipótesis o una idea discutida **nunca** prevalece sobre una decisión Confirmada, aunque sea más reciente.
+
+### 5.2 Cómo se marca un conflicto
+
+- Se abre una entrada `C-##` en [RISKS_AND_OPEN_QUESTIONS.md §2](RISKS_AND_OPEN_QUESTIONS.md#2-contradicciones-detectadas) con las dos posiciones, su fuente y la decisión relacionada.
+- Si el conflicto afecta a una decisión Confirmada, esa decisión pasa a **Reabierta** solo si Mauricio lo pide; si no, se mantiene y se corrige el documento que discrepa.
+- Mientras siga abierto, el texto afectado de cada documento enlaza al `C-##` en lugar de elegir una versión.
+
+### 5.3 Quién lo cierra y cómo
+
+| Tipo de conflicto | Quién lo cierra | Cómo |
+|---|---|---|
+| **Evidente**: un documento contradice una decisión Confirmada, un enlace roto, una cifra copiada mal | Quien edite la documentación (incluido Claude) | Se corrige el documento que discrepa, se marca el `C-##` como Cerrado con el motivo y se anota en el CHANGELOG |
+| **De fondo**: dos opciones razonables, o algo que cambia alcance, precio, riesgo legal o experiencia | Solo Mauricio | Se formula como pregunta `Q-##` con una opción provisional; al decidir, se registra la decisión y se cierran el `Q-##` y el `C-##` |
+| **Con un documento de referencia** | Depende de lo que diga `docs/` | Si `docs/` recoge una decisión **Confirmada**, se trabaja con ella y se anota el `C-##` para que el documento de referencia no se reutilice sin corregir. Si en `docs/` solo hay una propuesta, hipótesis o nada, el conflicto sustantivo queda **abierto** como `Q-##` hasta que decida Mauricio; mientras tanto `docs/` sirve solo como referencia de trabajo provisional |
+
+### 5.4 Cómo se registra
+
+Cada cierre deja rastro en tres sitios: la entrada `C-##` (estado y enlace), la decisión afectada en `DECISION_LOG.md` (si cambia) y una línea en `CHANGELOG.md`. No se borra ninguna entrada cerrada.
+
+## 6. Documentos de referencia (contexto, no aprobados en bloque)
 
 Estos documentos son contexto del proyecto. Algunas de sus decisiones han cambiado y otras siguen siendo hipótesis. Las diferencias detectadas están en [RISKS_AND_OPEN_QUESTIONS.md §Contradicciones](RISKS_AND_OPEN_QUESTIONS.md#2-contradicciones-detectadas).
 
@@ -66,6 +100,6 @@ Estos documentos son contexto del proyecto. Algunas de sus decisiones han cambia
 - Análisis de precio por costes y mercado: https://claude.ai/artifact/8SU319h2womYCxCfEjrki1
 - Guion comercial para clínicas de Valencia: https://claude.ai/artifact/2jqHYei4Smg2c5K6eVSKwQ
 
-## 6. Idioma
+## 7. Idioma
 
 Estos documentos de gobierno se escriben en español. Los textos de interfaz se citan en el idioma en que se mostrarán (español de España e inglés). El material comercial para clínicas anglosajonas se redactará en inglés cuando toque.

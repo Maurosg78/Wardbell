@@ -1,6 +1,6 @@
 # Decision Log
 
-Versión 0.1 · 2026-12-18 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
+Versión 0.2 · 2026-12-18 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
 
 ## Cómo leer este registro
 
@@ -52,11 +52,12 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-017](#d-017) | Contacto principal y secundarios; avisos de acción solo al principal | Confirmada |
 | [D-018](#d-018) | Alta del acompañante por QR | Propuesta (en conflicto) |
 | [D-019](#d-019) | Precio: piloto sin coste; precio final derivado del modelo, no fijado | Confirmada · formato Propuesta |
-| [D-020](#d-020) | Fase 0: observar en 2 clínicas antes de programar | Confirmada |
+| [D-020](#d-020) | Fase 0: dos semanas de observación en 2 clínicas antes de programar | Confirmada |
 | [D-021](#d-021) | Base documental revisada antes de escribir código | Confirmada |
 | [D-022](#d-022) | Arquitectura técnica sin elegir; propuestas previas solo como referencia | Confirmada |
 | [D-023](#d-023) | Apple/Google Wallet fuera del piloto | Propuesta |
 | [D-024](#d-024) | Paciente inconsciente fuera del piloto; autorización antes de la sedación | Propuesta |
+| [D-025](#d-025) | Ventana de la Campana ajustada a la duración típica de cada intervención | Propuesta (idea por validar) |
 
 ---
 
@@ -94,6 +95,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 **La Campana Silenciosa entra en el piloto, activable por clínica**
 - 2026-12-18 · **Confirmada** · Mauricio
 - **Qué se fija:** es visual y silenciosa; el acompañante puede pedir una actualización; la solicitud queda visible como pendiente hasta que enfermería responde; la interfaz distingue enviada, pendiente y respondida y no sugiere respuesta inmediata; no es canal de urgencias ni chat médico; la respuesta se limita a información logística predefinida; siempre hay un texto claro para emergencias o dudas médicas. Cada clínica acuerda quién la atiende.
+- **Persistencia visual (confirmada, 2026-12-18):** la señal visual de la solicitud sigue activa en la consola y la solicitud sigue como pendiente en la web del acompañante hasta que enfermería responde. Un mensaje intermedio de otra persona (por ejemplo, del mostrador) no la marca como respondida. Esto cierra [C-06](RISKS_AND_OPEN_QUESTIONS.md#c-06).
 - **Alternativas:** dejarla para fase 2; chat libre.
 - **Motivo:** es el diferencial frente a sistemas de un solo sentido y responde a la incertidumbre del acompañante sin abrir un canal clínico.
 - **Consecuencias:** [MVP_SCOPE F-08](MVP_SCOPE.md#f-08-campana-silenciosa); métricas propias en el piloto; riesgo de convertirse en cola de trabajo ([R-04](RISKS_AND_OPEN_QUESTIONS.md#r-04)).
@@ -102,8 +104,9 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 ### D-006
 **Parámetros de la Campana**
 - 2026-12-18 · **Propuesta** · origen: documento Fase 1 España
-- **Opción provisional:** solo el contacto principal; disponible 60 min después del último estado (configurable 30-90); máximo una solicitud cada 60 min; punto ámbar sin sonido en la consola; a los 10 min sin respuesta, también aparece en el mostrador.
-- **Pendiente:** si una respuesta genérica del mostrador ("El equipo le informará en breve") cuenta como respondida o deja la solicitud pendiente ([C-06](RISKS_AND_OPEN_QUESTIONS.md#c-06), [Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)).
+- **Opción provisional (sin cambios en v0.2):** solo el contacto principal; disponible 60 min después del último estado (configurable 30-90); máximo una solicitud cada 60 min; punto ámbar sin sonido en la consola; a los 10 min sin respuesta, también aparece en el mostrador.
+- **Ya no está pendiente:** si la respuesta genérica del mostrador cierra la solicitud. No la cierra ([D-005](#d-005)).
+- **Sigue pendiente:** si el mostrador puede enviar ese mensaje intermedio y con qué texto ([Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)); si la ventana fija de 60 min se sustituye por una ajustada a la intervención ([D-025](#d-025)).
 - **Reabrir si:** la observación muestra que la espera razonable sin noticias es distinta de 60 min.
 
 ### D-007
@@ -133,7 +136,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 ### D-011
 **El piloto tiene criterios de éxito escritos antes de empezar, con una oferta de pago real y una decisión del comprador**
 - 2026-12-18 · **Confirmada** · Mauricio
-- **Consecuencias:** la satisfacción declarada sola no demuestra valor ni éxito; el umbral exacto está en [PILOT_PLAN](PILOT_PLAN.md) y su cifra sigue como propuesta ([Q-04](RISKS_AND_OPEN_QUESTIONS.md#q-04)).
+- **Consecuencias:** la oferta de pago es concreta (con precio); ni la satisfacción declarada ni el NPS, por sí solos, demuestran valor ni éxito. El umbral exacto está en [PILOT_PLAN](PILOT_PLAN.md) y su cifra sigue como propuesta ([Q-04](RISKS_AND_OPEN_QUESTIONS.md#q-04)).
 
 ### D-012
 **Idiomas del piloto: solo español (de España) e inglés. Sin lenguas cooficiales**
@@ -181,9 +184,11 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Consecuencias:** los "150-250 por quirófano" del documento de EE. UU. y los "150-250 €" del de España quedan como orientativos ([C-01](RISKS_AND_OPEN_QUESTIONS.md#c-01)).
 
 ### D-020
-**Fase 0: observar turnos reales en 2 clínicas antes de programar el alcance completo**
-- 2026-12-18 · **Confirmada** · Mauricio
-- **Pendiente:** si la observación forma parte de las 8 semanas del piloto o va antes ([C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08)).
+**Fase 0: dos semanas de observación de turnos reales en 2 clínicas, antes de programar**
+- 2026-12-18 · **Confirmada** · Mauricio ("las dos semanas de observación van antes de programar")
+- **Qué se fija:** la observación dura dos semanas y ocurre antes de escribir código del alcance completo.
+- **Sigue abierto:** si esas dos semanas cuentan dentro de las 6-8 semanas del piloto o se suman a ellas ([Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05), [C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08)).
+- **Consecuencias:** el calendario de [PILOT_PLAN §2](PILOT_PLAN.md#2-fases-y-calendario) pone la observación antes de la preparación técnica; ningún desarrollo del alcance completo empieza antes de que termine.
 
 ### D-021
 **No se escribe código hasta que esta base documental esté revisada**
@@ -202,8 +207,20 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 **Paciente inconsciente fuera del piloto; en CMA la autorización se pide antes de la sedación**
 - 2026-12-18 · **Propuesta** · origen: auditoría y documento de España
 
+### D-025
+**Ventana de disponibilidad de la Campana ajustada a la duración típica de cada intervención**
+- 2026-12-18 · **Propuesta (idea por validar)** · origen: conversaciones recientes con Mauricio. No sustituye los parámetros de [D-006](#d-006).
+- **Contexto:** con una ventana fija de 60 min, el momento en que el acompañante puede pedir una actualización puede no coincidir con el ritmo real de la intervención: en las cortas puede llegar tarde, justo en la fase de más incertidumbre, y en las largas puede no corresponder con los momentos en que hay algo que contar.
+- **Idea:** que el momento en que la Campana vuelve a estar disponible dependa de la duración típica del tipo de intervención (por ejemplo, cataratas frente a traumatología), configurado por WardBell con cada clínica junto al catálogo base.
+- **Alternativas:** ventana fija de 60 min configurable 30-90 por clínica (opción provisional actual); ventana por clínica y unidad; ventana por tipo de intervención (esta idea).
+- **Qué hace falta para decidir:** datos de duración por tipo de intervención en la fase 0 y saber si la clínica registra el tipo al crear el caso sin añadir tiempo en Admisión ni datos clínicos ([Q-17](RISKS_AND_OPEN_QUESTIONS.md#q-17)).
+- **Riesgo a vigilar:** el tipo de intervención es dato de salud; si se usa, nunca debe mostrarse al acompañante ni viajar por los canales externos. La medición en la fase 0 se hace sin identificar pacientes y con revisión del DPD de la clínica.
+- **Límite del piloto:** con la ventana fija no se prueba el efecto de esta idea; el piloto solo aporta indicios ([H-13](ASSUMPTIONS_AND_VALIDATION.md#h-13)).
+- **Documentos afectados si se confirma:** [MVP_SCOPE F-01 y F-08](MVP_SCOPE.md#f-08-campana-silenciosa), [D-006](#d-006), [PILOT_PLAN §3 y §6](PILOT_PLAN.md#3-línea-base-fase-0), [H-07](ASSUMPTIONS_AND_VALIDATION.md#h-07), [R-04](RISKS_AND_OPEN_QUESTIONS.md#r-04).
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Registro inicial de 24 decisiones a partir de las decisiones de Mauricio y los documentos de referencia. |
+| 2026-12-18 | 0.2 | D-020: dos semanas de observación antes de programar (confirmado); queda abierto si cuentan dentro de las 6-8 semanas. D-012 ampliada. D-005: persistencia visual confirmada, cierra C-06. D-006 acotada. D-011: oferta concreta y NPS explícitos. Nueva D-025 (propuesta). |
