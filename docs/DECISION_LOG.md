@@ -1,6 +1,6 @@
 # Decision Log
 
-Versión 0.2 · 2026-12-18 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
+Versión 0.3 · 2026-12-19 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
 
 ## Cómo leer este registro
 
@@ -9,6 +9,7 @@ Versión 0.2 · 2026-12-18 · **Fuente principal del estado de cada decisión.**
 | Estado | Significa |
 |---|---|
 | **Confirmada** | Mauricio la ha decidido expresamente. Se construye y se mide sobre ella. |
+| **Confirmada con condición** | Mauricio la ha decidido, pero depende de una condición externa que todavía no se ha cumplido (por ejemplo, la aprobación del DPD de una clínica). No se trata como confirmada hasta que la condición se cumple, y se indica qué pasa si no se cumple. |
 | **Propuesta** | Viene de un documento de referencia, de una auditoría o de Claude. Se usa como opción provisional, pero no está aprobada. |
 | **Aplazada** | Decidido que no entra en el piloto. Puede volver en una fase posterior. |
 | **Reabierta** | Estaba confirmada y algo obliga a revisarla. |
@@ -43,21 +44,22 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-008](#d-008) | Estados predefinidos con variables de lugar y demora | Confirmada |
 | [D-009](#d-009) | Sin texto libre del personal en el piloto; nota libre a fase 2 | Propuesta |
 | [D-010](#d-010) | Pruebas de abuso del enlace antes de usar datos reales | Confirmada |
-| [D-011](#d-011) | Criterios de éxito escritos antes de empezar, con oferta de pago real | Confirmada |
+| [D-011](#d-011) | Criterios de éxito escritos antes de empezar; umbral mínimo: 1 de 2 clínicas firma una oferta de pago real | Confirmada |
 | [D-012](#d-012) | Idiomas del piloto: solo español e inglés | Confirmada |
-| [D-013](#d-013) | Canal en Valencia: WhatsApp + SMS de respaldo + web del acompañante | Propuesta |
+| [D-013](#d-013) | Canal en Valencia: WhatsApp Business principal + SMS de respaldo, solo con aprobación del DPD de cada clínica; si no, SMS + web | Confirmada con condición |
 | [D-014](#d-014) | Caducidad del acceso 4 h tras el alta | Confirmada (EE. UU.) · Propuesta (Valencia) |
 | [D-015](#d-015) | Dental, fisioterapia y terapias infantiles fuera del piloto | Aplazada |
 | [D-016](#d-016) | Mensajes de canal neutros; nombre de pila solo dentro de la web | Confirmada |
 | [D-017](#d-017) | Contacto principal y secundarios; avisos de acción solo al principal | Confirmada |
-| [D-018](#d-018) | Alta del acompañante por QR | Propuesta (en conflicto) |
-| [D-019](#d-019) | Precio: piloto sin coste; precio final derivado del modelo, no fijado | Confirmada · formato Propuesta |
-| [D-020](#d-020) | Fase 0: dos semanas de observación en 2 clínicas antes de programar | Confirmada |
+| [D-018](#d-018) | Alta por QR: token de reclamación de un solo uso, caducidad breve y aprobación en la tablet | Confirmada |
+| [D-019](#d-019) | Precio: piloto sin coste; oferta por centro en tramos por casos al mes; cifra derivada del modelo, no fijada | Confirmada (formato) · cifra pendiente |
+| [D-020](#d-020) | Fase 0: dos semanas de observación antes de programar, separadas de las 6-8 semanas de uso real | Confirmada |
 | [D-021](#d-021) | Base documental revisada antes de escribir código | Confirmada |
 | [D-022](#d-022) | Arquitectura técnica sin elegir; propuestas previas solo como referencia | Confirmada |
 | [D-023](#d-023) | Apple/Google Wallet fuera del piloto | Propuesta |
 | [D-024](#d-024) | Paciente inconsciente fuera del piloto; autorización antes de la sedación | Propuesta |
 | [D-025](#d-025) | Ventana de la Campana ajustada a la duración típica de cada intervención | Propuesta (idea por validar) |
+| [D-026](#d-026) | Revisión legal externa de privacidad sanitaria, alcance y precio cerrados, tope 2.500 € + IVA | Confirmada |
 
 ---
 
@@ -136,7 +138,9 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 ### D-011
 **El piloto tiene criterios de éxito escritos antes de empezar, con una oferta de pago real y una decisión del comprador**
 - 2026-12-18 · **Confirmada** · Mauricio
-- **Consecuencias:** la oferta de pago es concreta (con precio); ni la satisfacción declarada ni el NPS, por sí solos, demuestran valor ni éxito. El umbral exacto está en [PILOT_PLAN](PILOT_PLAN.md) y su cifra sigue como propuesta ([Q-04](RISKS_AND_OPEN_QUESTIONS.md#q-04)).
+- **Umbral mínimo (confirmado, 2026-12-19, "Para cerrar estas preguntas, propongo estas decisiones", 19-dic):** al menos una de las dos clínicas firma una oferta de pago real, con precio concreto y tramos por casos al mes.
+- **Cómo se interpreta:** es una señal inicial de disposición a pagar, **no** una validación de mercado.
+- **Consecuencias:** ni la satisfacción declarada ni el NPS, por sí solos, demuestran valor ni éxito. Detalle en [PILOT_PLAN §4](PILOT_PLAN.md#4-criterios-de-éxito). Cierra [Q-04](RISKS_AND_OPEN_QUESTIONS.md#q-04) y [C-05](RISKS_AND_OPEN_QUESTIONS.md#c-05).
 
 ### D-012
 **Idiomas del piloto: solo español (de España) e inglés. Sin lenguas cooficiales**
@@ -147,10 +151,15 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Reabrir si:** solo si Mauricio lo pide.
 
 ### D-013
-**Canal en Valencia: WhatsApp Business + SMS de respaldo + web del acompañante**
-- 2026-12-18 · **Propuesta** · origen: documento Fase 1 España
+**Canal en Valencia: WhatsApp Business como principal y SMS de respaldo; si el DPD de la clínica no lo aprueba, SMS + web**
+- 2026-12-18 · Propuesta (documento Fase 1 España) → 2026-12-19 · **Confirmada con condición** · Mauricio ("Para cerrar estas preguntas, propongo estas decisiones", 19-dic)
+- **Qué se fija:** en ambos canales los mensajes son neutros y solo llevan un enlace.
+- **Condición:** la elección depende de la revisión y aprobación del DPD **de cada clínica**. Hasta que ese DPD la apruebe, WhatsApp no se usa en esa clínica.
+- **Si no se cumple:** en esa clínica se usan SMS y web. Puede haber clínicas con canales distintos durante el piloto.
 - **Alternativas:** solo SMS + web (como en EE. UU.); solo web con QR.
-- **Por qué no está confirmada:** la auditoría señala que la política de Meta restringe el uso de WhatsApp para información de salud y que el almacenamiento local en la UE solo está en Alemania ([R-02](RISKS_AND_OPEN_QUESTIONS.md#r-02), [Q-02](RISKS_AND_OPEN_QUESTIONS.md#q-02)).
+- **Riesgos que siguen vigentes:** la auditoría señala que la política de Meta restringe el uso de WhatsApp para información de salud y que el almacenamiento local en la UE solo está en Alemania ([R-02](RISKS_AND_OPEN_QUESTIONS.md#r-02), [H-09](ASSUMPTIONS_AND_VALIDATION.md#h-09)).
+- **Consecuencias:** la revisión legal externa ([D-026](#d-026)) debe cubrir WhatsApp para que el DPD de la clínica tenga base para decidir. El proveedor concreto de WhatsApp y de SMS sigue sin elegir ([D-022](#d-022)). Cierra [Q-02](RISKS_AND_OPEN_QUESTIONS.md#q-02).
+- **Reabrir si:** ningún DPD lo aprueba, o la política de Meta cambia.
 
 ### D-014
 **El acceso del acompañante caduca 4 h después del alta**
@@ -171,23 +180,25 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - 2026-12-18 · **Confirmada** · Mauricio (decisiones del MVP v1)
 
 ### D-018
-**Alta del acompañante por QR**
-- 2026-12-18 · **Propuesta, en conflicto**
-- **Opción A (Mauricio, MVP v1 EE. UU.):** el QR abre la misma web que el enlace del SMS.
-- **Opción B (auditoría y documento de España):** el QR es un reclamo de un solo uso válido 15 min y el mostrador aprueba el teléfono en la tablet.
-- **Opción provisional para Valencia:** B, por la auditoría. Requiere confirmación ([C-04](RISKS_AND_OPEN_QUESTIONS.md#c-04)).
+**Alta del acompañante por QR: token de reclamación de un solo uso, con caducidad breve y aprobación en la tablet**
+- 2026-12-18 · Propuesta en conflicto → 2026-12-19 · **Confirmada** · Mauricio ("Para cerrar estas preguntas, propongo estas decisiones", 19-dic)
+- **Qué se fija:** el QR lleva un token de reclamación de un solo uso, con caducidad breve, y el mostrador aprueba el teléfono en la tablet. Ese token es distinto del acceso posterior del acompañante, que es revocable y caduca según la política del caso ([D-014](#d-014)).
+- **Alternativa descartada para Valencia:** el QR abre la misma web que el enlace del SMS (decisión del MVP v1 de EE. UU., que no cambia).
+- **Sigue como propuesta:** la duración exacta del token (15 min en el documento de España).
+- **Consecuencias:** [MVP_SCOPE F-02](MVP_SCOPE.md#f-02-alta-del-acompañante); escenarios de abuso A1 y A2. Cierra [Q-03](RISKS_AND_OPEN_QUESTIONS.md#q-03) y [C-04](RISKS_AND_OPEN_QUESTIONS.md#c-04).
 
 ### D-019
 **Precio**
 - 2026-12-18 · **Confirmada:** piloto sin coste para la clínica; ninguna cifra está fijada; el precio se deriva de costes y mercado. Sin coste para el acompañante.
-- **Propuesta:** cuota por centro en tramos por casos al mes (no por quirófano), con oferta cerrada al final del piloto.
-- **Consecuencias:** los "150-250 por quirófano" del documento de EE. UU. y los "150-250 €" del de España quedan como orientativos ([C-01](RISKS_AND_OPEN_QUESTIONS.md#c-01)).
+- **Confirmado (2026-12-19, "Para cerrar estas preguntas, propongo estas decisiones", 19-dic):** la oferta del piloto es por centro, con precio concreto y tramos por casos al mes (no por quirófano).
+- **Sigue pendiente:** la cifra de cada tramo, que sale del modelo de precio antes de presentar la oferta.
+- **Consecuencias:** los "150-250 por quirófano" del documento de EE. UU. y los "150-250 €" del de España quedan como orientativos ([C-01](RISKS_AND_OPEN_QUESTIONS.md#c-01), parcialmente resuelta).
 
 ### D-020
 **Fase 0: dos semanas de observación de turnos reales en 2 clínicas, antes de programar**
 - 2026-12-18 · **Confirmada** · Mauricio ("las dos semanas de observación van antes de programar")
 - **Qué se fija:** la observación dura dos semanas y ocurre antes de escribir código del alcance completo.
-- **Sigue abierto:** si esas dos semanas cuentan dentro de las 6-8 semanas del piloto o se suman a ellas ([Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05), [C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08)).
+- **Confirmado (2026-12-19, "Para cerrar estas preguntas, propongo estas decisiones", 19-dic):** las dos semanas de observación van separadas de las 6-8 semanas de uso real del piloto; no cuentan dentro de ellas. Cierra [Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05) y [C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08).
 - **Consecuencias:** el calendario de [PILOT_PLAN §2](PILOT_PLAN.md#2-fases-y-calendario) pone la observación antes de la preparación técnica; ningún desarrollo del alcance completo empieza antes de que termine.
 
 ### D-021
@@ -198,6 +209,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 **Arquitectura técnica sin elegir**
 - 2026-12-18 · **Confirmada** · Mauricio
 - **Consecuencias:** proveedores, regiones de nube, base de datos y mecanismos criptográficos que aparecen en los documentos de referencia y en la auditoría son referencias, no decisiones. Lo que el piloto exige se expresa aquí como requisitos, no como tecnologías.
+- **Precisión (2026-12-19, Mauricio):** la arquitectura y los proveedores se mantienen como propuestas hasta terminar la revisión legal ([D-026](#d-026)) y la de seguridad. Se puede avanzar en paralelo con el marco técnico de España como documentación y opciones comparadas. No se tratan datos reales antes.
 
 ### D-023
 **Apple y Google Wallet fuera del piloto**
@@ -218,9 +230,20 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Límite del piloto:** con la ventana fija no se prueba el efecto de esta idea; el piloto solo aporta indicios ([H-13](ASSUMPTIONS_AND_VALIDATION.md#h-13)).
 - **Documentos afectados si se confirma:** [MVP_SCOPE F-01 y F-08](MVP_SCOPE.md#f-08-campana-silenciosa), [D-006](#d-006), [PILOT_PLAN §3 y §6](PILOT_PLAN.md#3-línea-base-fase-0), [H-07](ASSUMPTIONS_AND_VALIDATION.md#h-07), [R-04](RISKS_AND_OPEN_QUESTIONS.md#r-04).
 
+### D-026
+**Revisión legal externa especializada en privacidad sanitaria, con alcance y precio cerrados y tope inicial de 2.500 € + IVA**
+- 2026-12-19 · **Confirmada** · Mauricio ("Para cerrar estas preguntas, propongo estas decisiones", 19-dic)
+- **Qué se fija:** se contrata una revisión externa de privacidad sanitaria con alcance y precio cerrados, tope inicial 2.500 € + IVA.
+- **Reparto de papeles:** el DPD de cada clínica asesora y revisa la EIPD; la clínica, como responsable del tratamiento, decide y documenta esa evaluación. La revisión externa trabaja para WardBell.
+- **Si los presupuestos superan el tope o piden ampliar el alcance:** se vuelve a decidir antes de contratar.
+- **Alcance mínimo propuesto (pendiente de confirmar):** contrato de encargado, texto de autorización del paciente, aviso de privacidad del acompañante, base para la EIPD de la clínica, uso de WhatsApp ([D-013](#d-013)) y clasificación como producto sanitario ([H-11](ASSUMPTIONS_AND_VALIDATION.md#h-11)).
+- **Sigue abierto:** si WardBell designa DPD propio o externo ([Q-19](RISKS_AND_OPEN_QUESTIONS.md#q-19)).
+- **Consecuencias:** cierra [Q-06](RISKS_AND_OPEN_QUESTIONS.md#q-06). Ningún dato real se trata hasta que la revisión termine y se cumplan los criterios de entrada de [PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real).
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Registro inicial de 24 decisiones a partir de las decisiones de Mauricio y los documentos de referencia. |
 | 2026-12-18 | 0.2 | D-020: dos semanas de observación antes de programar (confirmado); queda abierto si cuentan dentro de las 6-8 semanas. D-012 ampliada. D-005: persistencia visual confirmada, cierra C-06. D-006 acotada. D-011: oferta concreta y NPS explícitos. Nueva D-025 (propuesta). |
+| 2026-12-19 | 0.3 | Nuevo estado "Confirmada con condición". D-011, D-018, D-019 (formato), D-020 y D-026 confirmadas; D-013 confirmada con condición (DPD de cada clínica). D-022: arquitectura y proveedores siguen como propuesta hasta la revisión legal y de seguridad. |

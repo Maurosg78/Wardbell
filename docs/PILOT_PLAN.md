@@ -1,6 +1,6 @@
 # Pilot Plan: CMA Valencia
 
-Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
+Versión 0.3 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
 
 Las hipótesis que este plan pone a prueba están en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md). El alcance funcional, en [MVP_SCOPE.md](MVP_SCOPE.md). Las cifras marcadas con (P) son propuestas pendientes de confirmar.
 
@@ -10,7 +10,7 @@ Las hipótesis que este plan pone a prueba están en [ASSUMPTIONS_AND_VALIDATION
 
 | Elemento | Propuesta |
 |---|---|
-| Número de clínicas | 2 para la fase 0; 2 o 3 para el piloto (P) |
+| Número de clínicas | 2 para la fase 0 y 2 para el piloto ([D-011](DECISION_LOG.md#d-011) se formula sobre dos clínicas) |
 | Tipo | Clínicas privadas de Valencia con unidad de CMA, una unidad por clínica |
 | Volumen orientativo | 15 a 40 casos al día por unidad (P, sin verificar) |
 | Orden de prospección | El del guion comercial, empezando por contactos personales de Mauricio |
@@ -25,10 +25,10 @@ Por cada clínica se deja escrito antes de empezar: el decisor de compra, la per
 |---|---|---|---|
 | Fase 0: observación | 2 semanas, antes de programar (confirmado, [D-020](DECISION_LOG.md#d-020)) | Observar turnos reales, medir la línea base, hablar con el decisor | Decisión de seguir, cambiar o parar |
 | Preparación | Por definir | Paquete legal, configuración del catálogo, pruebas de abuso, formación | Criterios de entrada cumplidos |
-| Piloto | 6 a 8 semanas (P) | Uso real con criterios firmados | Datos y oferta de pago |
+| Piloto | 6 a 8 semanas de uso real, separadas de la observación ([D-020](DECISION_LOG.md#d-020)) | Uso real con criterios firmados | Datos y oferta de pago |
 | Cierre | 1 semana | Oferta con precio cerrado y decisión del comprador | Resultado del piloto |
 
-Está confirmado que la observación va antes de programar. Sigue abierto si esas dos semanas cuentan dentro de las 6-8 semanas del piloto o se suman a ellas ([Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05)).
+Está confirmado que las dos semanas de observación van antes de programar y separadas de las 6-8 semanas de uso real ([D-020](DECISION_LOG.md#d-020)). La preparación incluye la revisión legal externa ([D-026](DECISION_LOG.md#d-026)).
 
 ## 3. Línea base (fase 0)
 
@@ -46,7 +46,7 @@ Está confirmado que la observación va antes de programar. Sigue abierto si esa
 
 | Nivel | Métrica | Cómo se mide | Umbral | Estado del umbral |
 |---|---|---|---|---|
-| **Principal** | Oferta de pago real y decisión del comprador | Oferta con precio concreto presentada a gerencia antes de cerrar el piloto | Al menos 1 clínica firma al precio ofrecido | Propuesta ([Q-04](RISKS_AND_OPEN_QUESTIONS.md#q-04)) |
+| **Principal** | Oferta de pago real y decisión del comprador | Oferta con precio concreto y tramos por casos al mes, presentada a gerencia antes de cerrar el piloto | Al menos 1 de las 2 clínicas firma. Señal inicial de disposición a pagar, no validación de mercado | Confirmado ([D-011](DECISION_LOG.md#d-011)) |
 | Experiencia | ¿Supo en todo momento qué estaba pasando? | Pregunta al cierre en la web (Sí / En parte / No) | ≥ 80 % Sí | Propuesta |
 | Experiencia | ¿Se sintió acompañado por el equipo? | Pregunta al cierre (Sí / En parte / No) con comentario opcional | ≥ 80 % Sí; comentarios leídos uno a uno | Propuesta |
 | Adopción | Casos con al menos un contacto dado de alta | Casos con contacto / casos totales, por turno | ≥ 70 % sin recordatorios de WardBell | Propuesta |
@@ -57,9 +57,12 @@ Está confirmado que la observación va antes de programar. Sigue abierto si esa
 
 ## 5. Criterios de entrada (antes del primer caso real)
 
-- [ ] Contrato de encargado firmado con la clínica y visto bueno de su DPD.
-- [ ] EIPD hecha para el piloto.
-- [ ] Texto de autorización del paciente y aviso de privacidad del acompañante revisados por abogado o DPD.
+- [ ] Revisión legal externa contratada (alcance y precio cerrados, tope 2.500 € + IVA) y terminada ([D-026](DECISION_LOG.md#d-026)).
+- [ ] Contrato de encargado firmado con la clínica.
+- [ ] EIPD decidida y documentada por la clínica, con asesoría y revisión de su DPD.
+- [ ] Canal aprobado por el DPD de la clínica: WhatsApp + SMS o, si no lo aprueba, SMS + web ([D-013](DECISION_LOG.md#d-013)).
+- [ ] Texto de autorización del paciente y aviso de privacidad del acompañante revisados en la revisión legal externa.
+- [ ] Revisión de seguridad terminada; arquitectura y proveedores elegidos después de ella ([D-022](DECISION_LOG.md#d-022)).
 - [ ] Escenarios de abuso A1 a A8 de [MVP_SCOPE §5](MVP_SCOPE.md#5-requisitos-de-seguridad-y-privacidad-del-piloto) probados con resultado esperado ([D-010](DECISION_LOG.md#d-010)).
 - [ ] Catálogo base y variables revisados por la supervisora de la clínica.
 - [ ] Protocolo de la Campana firmado (quién atiende, qué pasa si sigue pendiente).
@@ -94,4 +97,5 @@ Se **para** o se replantea el piloto si:
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador a partir del documento de España, el guion comercial y las decisiones de Mauricio. |
+| 2026-12-19 | 0.3 | Umbral principal confirmado (1 de 2 clínicas, señal inicial). Observación separada de las 6-8 semanas. Criterios de entrada: revisión legal externa, EIPD de la clínica con su DPD, canal aprobado por el DPD, revisión de seguridad. |
 | 2026-12-18 | 0.2 | Fase 0: dos semanas antes de programar (D-020). Línea base: duración por categoría de intervención sin identificar pacientes y sujeta a revisión del DPD (indicio para D-025). Campana: tiempo hasta la respuesta de enfermería. |

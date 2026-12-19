@@ -38,6 +38,7 @@ Cada tema tiene **una sola fuente principal**. Los demás documentos enlazan a e
 | Tipo | Dónde vive | Identificador |
 |---|---|---|
 | Decisión confirmada por Mauricio | DECISION_LOG | `D-###`, estado **Confirmada** |
+| Decisión que depende de una condición externa | DECISION_LOG | `D-###`, estado **Confirmada con condición** |
 | Propuesta pendiente de confirmar | DECISION_LOG | `D-###`, estado **Propuesta** |
 | Idea aplazada o fuera del piloto | DECISION_LOG (decisión) + MVP_SCOPE §Fuera | `D-###`, estado **Aplazada** |
 | Hipótesis a validar | ASSUMPTIONS_AND_VALIDATION | `H-##` |

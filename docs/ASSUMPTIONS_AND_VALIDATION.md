@@ -1,6 +1,6 @@
 # Assumptions and Validation
 
-Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: hipótesis, evidencia, prueba prevista, responsable y criterio para confirmar o descartar.
+Versión 0.3 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: hipótesis, evidencia, prueba prevista, responsable y criterio para confirmar o descartar.
 
 Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra la consecuencia en [DECISION_LOG.md](DECISION_LOG.md). Las métricas y umbrales del piloto se definen en [PILOT_PLAN.md](PILOT_PLAN.md); aquí solo se enlazan.
 
@@ -39,7 +39,7 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 **El comprador está dispuesto a pagar por experiencia y diferenciación de marca**
 - **Evidencia disponible:** ninguna directa. El análisis de precio indica que el ahorro operativo por sí solo no paga el producto.
 - **Prueba prevista:** en fase 0, preguntar a gerencia si es prioritario y con qué presupuesto; al cierre del piloto, oferta con precio concreto.
-- **Confirmar si:** se cumple el criterio principal de [PILOT_PLAN §4](PILOT_PLAN.md#4-criterios-de-éxito).
+- **Señal a favor si:** se cumple el criterio principal de [PILOT_PLAN §4](PILOT_PLAN.md#4-criterios-de-éxito) (al menos 1 de las 2 clínicas firma). Con dos clínicas es una señal inicial de disposición a pagar, no la confirmación de la hipótesis en el mercado ([D-011](DECISION_LOG.md#d-011)).
 - **Descartar si:** ninguna clínica acepta la oferta, o solo la aceptaría por ahorro de personal.
 - **Responsable:** Mauricio.
 
@@ -87,9 +87,10 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 ### H-09
 **WhatsApp es un canal legal y aceptable para el aviso neutro en España**
 - **Evidencia disponible:** la auditoría señala restricciones de la política de Meta para información de salud y almacenamiento local en la UE solo en Alemania.
-- **Prueba prevista:** revisión por abogado o DPD y lectura de la política vigente de Meta.
-- **Confirmar si:** el aviso neutro sin datos de salud es admisible y Meta puede figurar como subencargado.
-- **Responsable:** por asignar (abogado o DPD).
+- **Prueba prevista:** revisión legal externa ([D-026](DECISION_LOG.md#d-026)), lectura de la política vigente de Meta y aprobación del DPD de cada clínica ([D-013](DECISION_LOG.md#d-013)).
+- **Confirmar (por clínica) si:** el DPD de la clínica aprueba el aviso neutro por WhatsApp con Meta como subencargado.
+- **Si no:** esa clínica usa SMS + web.
+- **Responsable:** Mauricio (contratar la revisión); decide el DPD de cada clínica.
 
 ### H-10
 **Un precio por centro en tramos por casos al mes es aceptable para la clínica**
@@ -99,8 +100,8 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 
 ### H-11
 **Con estados solo logísticos, WardBell no es producto sanitario**
-- **Prueba prevista:** consulta a un especialista en regulación de productos sanitarios.
-- **Responsable:** por asignar.
+- **Prueba prevista:** consulta dentro de la revisión legal externa si cabe en el tope ([D-026](DECISION_LOG.md#d-026)); si no, se decide aparte.
+- **Responsable:** Mauricio.
 
 ### H-12
 **Los avisos no hacen que el acompañante se sienta tratado de forma impersonal**
@@ -127,4 +128,5 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador con 12 hipótesis. |
+| 2026-12-19 | 0.3 | H-02: el umbral del piloto es una señal inicial, no confirmación. H-09 y H-11 ligadas a la revisión legal externa y al DPD de cada clínica. |
 | 2026-12-18 | 0.2 | H-01: fase 0 de dos semanas y umbral en Q-18. Nueva H-13 (ventana de la Campana por tipo de intervención), descrita como hipótesis orientativa: qué evidencia se obtiene sin implementar el ajuste y medición sin identificar pacientes. |

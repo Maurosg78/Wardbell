@@ -1,6 +1,6 @@
 # MVP Scope: piloto CMA Valencia
 
-Versión 0.2 · 2026-12-18 · Estado: **Borrador** · Fuente principal de: qué entra y qué no, funcionalidades, flujos y criterios de aceptación.
+Versión 0.3 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: qué entra y qué no, funcionalidades, flujos y criterios de aceptación.
 
 El porqué de cada elemento está en [DECISION_LOG.md](DECISION_LOG.md). Junto a cada funcionalidad se indica la decisión de la que depende y su estado. Lo que dependa de una decisión **Propuesta** puede cambiar.
 
@@ -23,7 +23,8 @@ del paciente       la web de avisos       Campanas pendientes
 | Alta manual del caso en Admisión | Confirmado ([D-001](DECISION_LOG.md#d-001)) | Integración con historia clínica, admisión o agenda quirúrgica | Aplazado |
 | 1 contacto principal + hasta 2 secundarios | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Flujo de paciente inconsciente | Propuesto fuera ([D-024](DECISION_LOG.md#d-024)) |
 | Web del acompañante sin login ni descarga, en español e inglés | Confirmado ([D-012](DECISION_LOG.md#d-012)) | Valenciano, catalán y otras lenguas, tampoco en fase 2 | Fuera, confirmado ([D-012](DECISION_LOG.md#d-012)) |
-| Aviso neutro por canal externo + contenido solo en la web | Confirmado ([D-016](DECISION_LOG.md#d-016)) | Canal concreto (WhatsApp, SMS) | Propuesta ([D-013](DECISION_LOG.md#d-013)) |
+| Aviso neutro por canal externo + contenido solo en la web | Confirmado ([D-016](DECISION_LOG.md#d-016)) | Proveedores concretos de mensajería y nube | Sin elegir ([D-022](DECISION_LOG.md#d-022)) |
+| WhatsApp Business principal + SMS de respaldo; SMS + web si el DPD de la clínica no aprueba WhatsApp | Confirmado con condición ([D-013](DECISION_LOG.md#d-013)) | | |
 | Catálogo base de estados configurado por WardBell con cada clínica | Confirmado ([D-007](DECISION_LOG.md#d-007)) | Editor de catálogo para la clínica | v1.1 ([D-007](DECISION_LOG.md#d-007)) |
 | Variables de lista cerrada: lugar y demora | Confirmado ([D-008](DECISION_LOG.md#d-008)) | Variables con texto o números libres | Fuera |
 | Avisos de acción con confirmación, solo al principal | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Nota libre de 80 caracteres | Fase 2 si se justifica ([D-009](DECISION_LOG.md#d-009)) |
@@ -45,8 +46,10 @@ Admisión introduce nombre de pila e inicial del apellido, y los teléfonos de 1
 - Revocar la autorización corta el acceso de todos los contactos del caso en el momento.
 
 ### F-02 Alta del acompañante
-Depende de [D-018](DECISION_LOG.md#d-018) (en conflicto) y [D-013](DECISION_LOG.md#d-013) (canal).
-- Opción provisional: QR de un solo uso, válido 15 min (P), con aprobación del teléfono por el mostrador; invitación por mensaje para contactos ausentes.
+Confirmado en [D-018](DECISION_LOG.md#d-018); el canal depende de [D-013](DECISION_LOG.md#d-013) (confirmado con condición).
+- El QR lleva un token de reclamación de un solo uso, con caducidad breve (15 min, P), y el mostrador aprueba el teléfono en la tablet.
+- Ese token es distinto del acceso posterior del acompañante, que es revocable y caduca según la política del caso ([D-014](DECISION_LOG.md#d-014)).
+- Invitación por mensaje para contactos ausentes (P).
 - El alta se completa en menos de 15 s (P).
 - El acompañante da su propio consentimiento y ve el aviso de privacidad antes de recibir avisos.
 - Un QR fotografiado o reutilizado no da acceso.
@@ -57,7 +60,8 @@ Depende de [D-018](DECISION_LOG.md#d-018) (en conflicto) y [D-013](DECISION_LOG.
 - El cambio queda registrado.
 
 ### F-04 Aviso neutro
-- El mensaje externo solo dice que hay un aviso nuevo, con remitente "WardBell", sin nombre, clínica, intervención ni estado.
+- Por WhatsApp Business o, como respaldo, SMS; en una clínica cuyo DPD no apruebe WhatsApp, solo SMS ([D-013](DECISION_LOG.md#d-013)).
+- El mensaje externo es neutro y solo lleva un enlace: dice que hay un aviso nuevo, con remitente "WardBell", sin nombre, clínica, intervención ni estado.
 - El aviso llega en menos de 10 s en el 95 % de los casos (P).
 
 ### F-05 Web del acompañante
@@ -137,4 +141,5 @@ Además: auditoría de envíos y accesos sin datos de salud legibles; sesión de
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador del alcance del piloto de Valencia. |
+| 2026-12-19 | 0.3 | Canal confirmado con condición (D-013); F-02 con QR confirmado (D-018); F-04 con canal y respaldo. |
 | 2026-12-18 | 0.2 | F-08: respondida solo por enfermería, persistencia visual y referencia a D-025. Idiomas: valenciano y catalán fuera también de fase 2. |
