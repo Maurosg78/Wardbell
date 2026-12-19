@@ -4,7 +4,7 @@ import { SECURITY_HEADERS } from '../src/http/security-headers.js';
 import { testDb } from './helpers.js';
 
 const db = testDb();
-const app = buildApp({ db, logLevel: 'silent' });
+const app = await buildApp({ db, logLevel: 'silent', rateLimitPerMinute: 1000 });
 app.get('/__boom', () => {
   throw new Error('secret internal detail');
 });
@@ -56,5 +56,16 @@ describe('http app', () => {
     });
     expect(res.statusCode).toBe(413);
     expect(res.json()).toEqual({ error: 'bad_request' });
+  });
+
+  it('rate-limits every route, including health (A7)', async () => {
+    const limited = await buildApp({ db, logLevel: 'silent', rateLimitPerMinute: 3 });
+    const codes: number[] = [];
+    for (let i = 0; i < 4; i++) codes.push((await limited.inject({ url: '/health' })).statusCode);
+    expect(codes).toEqual([200, 200, 200, 429]);
+    const res = await limited.inject({ url: '/health' });
+    expect(res.json()).toEqual({ error: 'rate_limited' });
+    expect(res.headers['retry-after']).toBeDefined();
+    await limited.close();
   });
 });

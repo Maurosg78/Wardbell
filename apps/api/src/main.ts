@@ -4,7 +4,7 @@ import { buildApp } from './http/app.js';
 
 const config = loadConfig();
 const db = createPool(config.databaseUrl);
-const app = buildApp({ db });
+const app = await buildApp({ db });
 
 const shutdown = async (): Promise<void> => {
   await app.close();
