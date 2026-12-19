@@ -75,7 +75,7 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | R-10 | WardBell se considera producto sanitario | Baja | Alto | Estados solo logísticos; consulta a especialista | H-11 |
 | R-11 | Todo depende de una sola persona (observación, venta, configuración, soporte) | Alta | Medio | Acotar a 2 clínicas; documentar procedimientos | Q-13 |
 | R-12 | **Documental:** los documentos de referencia (MVP EE. UU., Fase 1 España) siguen con textos y cifras superadas y pueden reutilizarse por error en material para clínicas | Media | Medio | `docs/` es la referencia de trabajo; lo que no está confirmado queda abierto ([README §5](README.md#5-estrategia-de-resolución-de-conflictos)); cada diferencia queda como `C-##` | C-01 a C-14 |
-| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio acepta que sea público por ahora (18-dic: "súbelos todos por ahora, luego cambio la visibilidad") y piensa pasarlo a privado más adelante, sin fecha fijada. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir | — |
+| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir | — |
 | R-14 | **Documental:** existe una copia de `docs/` en los archivos del proyecto además del repositorio y pueden divergir | Media | Bajo | El repositorio es la versión de trabajo; la copia del proyecto solo se usa para compartir y se sobrescribe desde el repositorio | — |
 
 ## 4. Bloqueos actuales
@@ -98,3 +98,4 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador: 16 preguntas, 14 contradicciones y 11 riesgos. |
 | 2026-12-18 | 0.2 | C-03 cerrada por D-012. C-06 cerrada por D-005. Q-01 deja de ser bloqueante (opción provisional). Nueva Q-17. Q-05 acotada a si la observación cuenta dentro del piloto; el umbral pasa a Q-18. C-08 parcialmente resuelta por D-020. Nuevos riesgos documentales R-12 a R-14. Bloqueo del repositorio resuelto. R-13 recoge que el repositorio es público por ahora y qué no se publica. |
+| 2026-12-19 | 0.3 | R-13: repositorio público por decisión de Mauricio, sin plan ni fecha para cambiarlo. |
