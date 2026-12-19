@@ -1,6 +1,6 @@
 # Risks and Open Questions
 
-Versión 0.5 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
+Versión 0.6 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
 
 Cuando una pregunta o contradicción se resuelve, se marca como **Cerrada** con enlace a la decisión en [DECISION_LOG.md](DECISION_LOG.md). No se borra.
 
@@ -91,7 +91,7 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | R-17 | Un familiar presente o alguien con un QR recibe estados sin la autorización del paciente | Baja | Alto | Aportar datos o tener un QR no autoriza; aprobación en tablet; flujos usados en el piloto revisados con cada clínica y su DPD ([COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md)) | D-018, Q-24 |
 | R-11 | Todo depende de una sola persona (observación, venta, configuración, soporte) | Alta | Medio | Acotar a 2 clínicas; documentar procedimientos | Q-13 |
 | R-12 | **Documental:** los documentos de referencia (MVP EE. UU., Fase 1 España) siguen con textos y cifras superadas y pueden reutilizarse por error en material para clínicas | Media | Medio | `docs/` es la referencia de trabajo; lo que no está confirmado queda abierto ([README §5](README.md#5-estrategia-de-resolución-de-conflictos)); cada diferencia queda como `C-##` | C-01 a C-14 |
-| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir | — |
+| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir. Desde el 19-dic también contiene el código del prototipo ([D-027](DECISION_LOG.md#d-027)): escaneo de secretos obligatorio; cerrarlo más adelante no retira las copias hechas mientras fue público | — |
 | R-14 | **Documental:** existe una copia de `docs/` en los archivos del proyecto además del repositorio y pueden divergir | Media | Bajo | El repositorio es la versión de trabajo; la copia del proyecto solo se usa para compartir y se sobrescribe desde el repositorio | — |
 
 ## 4. Bloqueos actuales
@@ -107,7 +107,7 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 4. Marco técnico de España como documentación y opciones comparadas, sin elegir arquitectura ni proveedores ([D-022](DECISION_LOG.md#d-022)).
 5. Confirmar o corregir las opciones provisionales Q-01 y Q-07 a Q-26.
 6. Revisar con cada clínica y su DPD, antes de usar datos reales, los flujos de incorporación que se usen en el piloto (E2 y la parte de E4 que hace Admisión). E1 y E3 quedan como investigación futura.
-7. No se escribe código del alcance completo hasta terminar las dos semanas de observación ([D-020](DECISION_LOG.md#d-020)).
+7. Prototipo con datos inventados según [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), partiendo de las observaciones clínicas de Mauricio ([D-020](DECISION_LOG.md#d-020) modificada); los hitos A y B esperan a sus respuestas.
 
 ## Historial de este documento
 
@@ -118,3 +118,4 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | 2026-12-19 | 0.3 | R-13: repositorio público por decisión de Mauricio, sin plan ni fecha para cambiarlo. |
 | 2026-12-19 | 0.4 | Q-02 a Q-06 cerradas por decisiones de Mauricio; ya no hay preguntas bloqueantes. Nuevas Q-19 a Q-21 y R-15, R-16. C-04, C-05 y C-08 cerradas; C-01 parcialmente resuelta; C-12 pendiente de la condición del DPD. Bloqueos y próximos pasos actualizados. |
 | 2026-12-19 | 0.5 | Nuevas Q-22 a Q-26 y R-17 por los escenarios de incorporación de acompañantes. |
+| 2026-12-19 | 0.6 | R-13 incluye el código del prototipo (D-027). Próximo paso 7 actualizado por D-020 modificada. |

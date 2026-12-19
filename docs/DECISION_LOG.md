@@ -1,6 +1,6 @@
 # Decision Log
 
-Versión 0.3 · 2026-12-19 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
+Versión 0.4 · 2026-12-19 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
 
 ## Cómo leer este registro
 
@@ -53,13 +53,15 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-017](#d-017) | Contacto principal y secundarios; avisos de acción solo al principal | Confirmada |
 | [D-018](#d-018) | Alta por QR: token de reclamación de un solo uso, caducidad breve y aprobación en la tablet | Confirmada |
 | [D-019](#d-019) | Precio: piloto sin coste; oferta por centro en tramos por casos al mes; cifra derivada del modelo, no fijada | Confirmada (formato) · cifra pendiente |
-| [D-020](#d-020) | Fase 0: dos semanas de observación antes de programar, separadas de las 6-8 semanas de uso real | Confirmada |
-| [D-021](#d-021) | Base documental revisada antes de escribir código | Confirmada |
+| [D-020](#d-020) | Observación antes de programar; desde el 19-dic el prototipo parte de las observaciones clínicas de Mauricio | Confirmada (modificada 19-dic) |
+| [D-021](#d-021) | Base documental revisada antes de escribir código | Requisito confirmado · revisión de la base: pendiente de confirmar |
 | [D-022](#d-022) | Arquitectura técnica sin elegir; propuestas previas solo como referencia | Confirmada |
 | [D-023](#d-023) | Apple/Google Wallet fuera del piloto | Propuesta |
 | [D-024](#d-024) | Paciente inconsciente fuera del piloto; autorización antes de la sedación | Propuesta |
 | [D-025](#d-025) | Ventana de la Campana ajustada a la duración típica de cada intervención | Propuesta (idea por validar) |
 | [D-026](#d-026) | Revisión legal externa de privacidad sanitaria, alcance y precio cerrados, tope 2.500 € + IVA | Confirmada |
+| [D-027](#d-027) | El código va en este repositorio público hasta tener un MVP viable; se cerrará antes de lanzarlo | Confirmada |
+| [D-028](#d-028) | Plan de desarrollo del prototipo y estándares de ingeniería obligatorios | Confirmada |
 
 ---
 
@@ -199,11 +201,14 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - 2026-12-18 · **Confirmada** · Mauricio ("las dos semanas de observación van antes de programar")
 - **Qué se fija:** la observación dura dos semanas y ocurre antes de escribir código del alcance completo.
 - **Confirmado (2026-12-19, "Para cerrar estas preguntas, propongo estas decisiones", 19-dic):** las dos semanas de observación van separadas de las 6-8 semanas de uso real del piloto; no cuentan dentro de ellas. Cierra [Q-05](RISKS_AND_OPEN_QUESTIONS.md#q-05) y [C-08](RISKS_AND_OPEN_QUESTIONS.md#c-08).
-- **Consecuencias:** el calendario de [PILOT_PLAN §2](PILOT_PLAN.md#2-fases-y-calendario) pone la observación antes de la preparación técnica; ningún desarrollo del alcance completo empieza antes de que termine.
+- **Consecuencias (hasta el 19-dic):** el calendario de [PILOT_PLAN §2](PILOT_PLAN.md#2-fases-y-calendario) ponía la observación antes de la preparación técnica.
+- **Modificada (2026-12-19, Mauricio: "comienza con las observaciones clínicas mías, soy un clínico con más de 20 años de experiencia"; confirmado expresamente el mismo día: "ambas preguntas sí"):** el prototipo con datos inventados empieza ya y parte de las observaciones clínicas de Mauricio en lugar de esperar a la observación en clínicas. Lo que dependía de la observación (sesión de la tablet, Campana, catálogo, flujo de Admisión) se alimenta primero de esas observaciones ([DEVELOPMENT_PLAN §3](DEVELOPMENT_PLAN.md#3-qué-depende-de-las-observaciones-clínicas)).
+- **Pendiente de confirmar:** si la observación de dos semanas en clínicas se mantiene antes del uso real como línea base del piloto ([PILOT_PLAN §3](PILOT_PLAN.md#3-línea-base-fase-0)). Opción provisional: sí, porque el criterio principal y las métricas exploratorias la necesitan.
 
 ### D-021
 **No se escribe código hasta que esta base documental esté revisada**
 - 2026-12-18 · **Confirmada** · Mauricio
+- **Precisión (2026-12-19):** Mauricio autoriza empezar el prototipo con datos inventados ("comienza con las observaciones clínicas mías", [D-020](#d-020)). Autorizar el prototipo **no** equivale a dar la base documental por revisada: eso sigue pendiente de que Mauricio lo confirme expresamente. Mientras tanto, el prototipo no cambia el estado de ninguna decisión ([DEVELOPMENT_PLAN §1](DEVELOPMENT_PLAN.md#1-punto-de-partida)).
 
 ### D-022
 **Arquitectura técnica sin elegir**
@@ -240,6 +245,20 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Sigue abierto:** si WardBell designa DPD propio o externo ([Q-19](RISKS_AND_OPEN_QUESTIONS.md#q-19)).
 - **Consecuencias:** cierra [Q-06](RISKS_AND_OPEN_QUESTIONS.md#q-06). Ningún dato real se trata hasta que la revisión termine y se cumplan los criterios de entrada de [PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real).
 
+### D-027
+**El código va en este repositorio público hasta tener un MVP viable; se cerrará antes de lanzarlo**
+- 2026-12-19 · **Confirmada** · Mauricio ("va todo al mismo repositorio público, lo cerraré una vez tengamos un MVP viable y antes de sacarlo a la luz pública"; confirmado expresamente el mismo día: "ambas preguntas sí")
+- **Alternativas:** repositorio privado para el código desde el principio (recomendado por el colega revisor y por Claude).
+- **Consecuencias:** nunca se suben secretos, claves, datos reales ni teléfonos reales; escaneo de secretos obligatorio ([DEVELOPMENT_PLAN §5](DEVELOPMENT_PLAN.md#5-estándares-de-ingeniería-obligatorios)). Cerrar el repositorio más adelante no retira las copias que otros hayan hecho mientras era público ([R-13](RISKS_AND_OPEN_QUESTIONS.md#3-riesgos)).
+- **Reabrir si:** aparece un competidor que copia el código o la revisión de seguridad lo desaconseja.
+
+### D-028
+**Plan de desarrollo del prototipo y estándares de ingeniería obligatorios**
+- 2026-12-19 · **Confirmada** · Mauricio ("programar y escribir código según las mejores prácticas del mercado; si estas no están incorporadas en los archivos debes hacerlo mandatoriamente")
+- **Qué se fija:** [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md): prototipo con datos inventados, hitos 0-3 independientes de las observaciones e hitos A-B dependientes, y estándares obligatorios (OWASP ASVS nivel 2, privacidad desde el diseño, cadena de suministro, revisión por pull request, tests, WCAG 2.1 AA).
+- **No cambia:** [D-022](#d-022). El stack de construcción es provisional y los proveedores se eligen tras la revisión legal y de seguridad.
+- **Sigue abierto:** quién es la persona responsable técnica que acepta el trabajo.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -247,3 +266,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-18 | 0.1 | Registro inicial de 24 decisiones a partir de las decisiones de Mauricio y los documentos de referencia. |
 | 2026-12-18 | 0.2 | D-020: dos semanas de observación antes de programar (confirmado); queda abierto si cuentan dentro de las 6-8 semanas. D-012 ampliada. D-005: persistencia visual confirmada, cierra C-06. D-006 acotada. D-011: oferta concreta y NPS explícitos. Nueva D-025 (propuesta). |
 | 2026-12-19 | 0.3 | Nuevo estado "Confirmada con condición". D-011, D-018, D-019 (formato), D-020 y D-026 confirmadas; D-013 confirmada con condición (DPD de cada clínica). D-022: arquitectura y proveedores siguen como propuesta hasta la revisión legal y de seguridad. |
+| 2026-12-19 | 0.4 | D-020 modificada: el prototipo parte de las observaciones clínicas de Mauricio. D-021: autorizar el prototipo no da la base por revisada (pendiente). Nuevas D-027 (código en el repositorio público hasta el MVP viable) y D-028 (plan de desarrollo y estándares obligatorios). |

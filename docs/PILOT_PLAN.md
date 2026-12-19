@@ -1,6 +1,6 @@
 # Pilot Plan: CMA Valencia
 
-Versión 0.3 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
+Versión 0.4 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: clínicas y participantes, línea base, métricas, medición, criterios de éxito y condiciones de pausa.
 
 Las hipótesis que este plan pone a prueba están en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md). El alcance funcional, en [MVP_SCOPE.md](MVP_SCOPE.md). Las cifras marcadas con (P) son propuestas pendientes de confirmar.
 
@@ -23,12 +23,12 @@ Por cada clínica se deja escrito antes de empezar: el decisor de compra, la per
 
 | Fase | Duración | Qué pasa | Salida |
 |---|---|---|---|
-| Fase 0: observación | 2 semanas, antes de programar (confirmado, [D-020](DECISION_LOG.md#d-020)) | Observar turnos reales, medir la línea base, hablar con el decisor | Decisión de seguir, cambiar o parar |
+| Fase 0: observación | 2 semanas. Desde el 19-dic ya no bloquea la programación: el prototipo parte de las observaciones clínicas de Mauricio ([D-020](DECISION_LOG.md#d-020)); se mantiene antes del uso real como línea base (provisional) | Observar turnos reales, medir la línea base, hablar con el decisor | Decisión de seguir, cambiar o parar |
 | Preparación | Por definir | Paquete legal, configuración del catálogo, pruebas de abuso, formación | Criterios de entrada cumplidos |
 | Piloto | 6 a 8 semanas de uso real, separadas de la observación ([D-020](DECISION_LOG.md#d-020)) | Uso real con criterios firmados | Datos y oferta de pago |
 | Cierre | 1 semana | Oferta con precio cerrado y decisión del comprador | Resultado del piloto |
 
-Está confirmado que las dos semanas de observación van antes de programar y separadas de las 6-8 semanas de uso real ([D-020](DECISION_LOG.md#d-020)). La preparación incluye la revisión legal externa ([D-026](DECISION_LOG.md#d-026)).
+Las dos semanas de observación van separadas de las 6-8 semanas de uso real. Desde el 19-dic no bloquean la programación del prototipo ([D-020](DECISION_LOG.md#d-020)). La preparación incluye la revisión legal externa ([D-026](DECISION_LOG.md#d-026)).
 
 ## 3. Línea base (fase 0)
 
@@ -99,3 +99,4 @@ Se **para** o se replantea el piloto si:
 | 2026-12-18 | 0.1 | Primer borrador a partir del documento de España, el guion comercial y las decisiones de Mauricio. |
 | 2026-12-18 | 0.2 | Fase 0: dos semanas antes de programar (D-020). Línea base: duración por categoría de intervención sin identificar pacientes y sujeta a revisión del DPD (indicio para D-025). Campana: tiempo hasta la respuesta de enfermería. |
 | 2026-12-19 | 0.3 | Umbral principal confirmado (1 de 2 clínicas, señal inicial). Observación separada de las 6-8 semanas. Criterios de entrada: revisión legal externa, EIPD de la clínica con su DPD, canal aprobado por el DPD, revisión de seguridad. |
+| 2026-12-19 | 0.4 | Fase 0: ya no bloquea la programación del prototipo (D-020 modificada); se mantiene como línea base antes del uso real (provisional). |
