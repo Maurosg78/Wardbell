@@ -6,7 +6,9 @@ Estado: **Hecho** (código y test automático), **Parcial**, **Pendiente**, **Ma
 
 | Requisito | Qué exige | Código | Test | Estado |
 |---|---|---|---|---|
-| RT-07 | Purga ilegible también en copias | `apps/api/src/crypto/key-service.ts` (clave por caso envuelta), tabla `case_key` | `crypto.test.ts`, `schema.test.ts` › purge cascade | Parcial (falta tarea de purga, hito 3) |
+| RT-07 | Purga ilegible también en copias | `crypto/key-service.ts` (clave por caso), `purge/purge-service.ts` (`purgeExpired`) | `purge.test.ts` › purge, `crypto.test.ts` | Parcial: la base viva queda limpia; las copias no, mientras la clave viva en la misma base ([R-18](RISKS_AND_OPEN_QUESTIONS.md#3-riesgos)) |
+| F-10 / D-014 | Alta, caducidad ≤ 4 h; entrega de la autorización en dos fases (preparada por un rol permitido, recepción confirmada con el SHA-256 del contenido) antes de purgar | `PurgeService.discharge`, `prepareExport`, `confirmReceipt`, `purgeExpired`; tabla `authorization_export` | `purge.test.ts` › hand-over (roles, hash erróneo, reintento, exportación obsoleta, sin autorización, TTL > 4 h) | Parcial (medio de entrega pendiente del DPD; roles provisionales; falta la tarea periódica) |
+| A15 (local) | Tras purgar no queda nombre ni teléfono | `PurgeService.purgeExpired` | `purge.test.ts` › volcado de todas las tablas | Hecho en local; evidencia final con proveedores, manual/externa |
 | RT-08 | Sin terceros en la web del acompañante | `apps/api/src/http/security-headers.ts` (CSP sin orígenes externos) | `app.test.ts` › security headers | Parcial (falta la web, hito 1) |
 | RT-10 | Auditoría seudonimizada, sin datos de salud | `apps/api/src/audit/audit.ts`, tabla `audit_event` solo-añadir | `audit.test.ts`, `schema.test.ts` › append-only | Hecho |
 | RT-11 | Datos y claves separados por clínica | Clave por clínica (`LocalKeyService`); toda consulta del servicio filtra por `clinic_id` | `crypto.test.ts` › another clinic; `cases.test.ts` › RT-11 | Parcial (falta sesión del personal, hito A) |

@@ -1,6 +1,6 @@
 # Risks and Open Questions
 
-Versión 0.6 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
+Versión 0.7 · 2026-12-20 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
 
 Cuando una pregunta o contradicción se resuelve, se marca como **Cerrada** con enlace a la decisión en [DECISION_LOG.md](DECISION_LOG.md). No se borra.
 
@@ -89,6 +89,7 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | R-15 | La revisión legal no cabe en el tope de 2.500 € + IVA o pide más alcance, y retrasa el piloto | Media | Medio | Pedir varios presupuestos con alcance cerrado; volver a decidir antes de contratar ([D-026](DECISION_LOG.md#d-026)) | D-026, Q-20 |
 | R-16 | Clínicas con canales distintos (una con WhatsApp, otra solo SMS) complican comparar resultados | Media | Bajo | Registrar el canal de cada clínica y analizar por clínica | D-013 |
 | R-17 | Un familiar presente o alguien con un QR recibe estados sin la autorización del paciente | Baja | Alto | Aportar datos o tener un QR no autoriza; aprobación en tablet; flujos usados en el piloto revisados con cada clínica y su DPD ([COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md)) | D-018, Q-24 |
+| R-18 | **Técnico:** la purga por destrucción de la clave del caso no protege una copia de seguridad hecha antes de la purga si la clave envuelta vive en la misma base de datos (hallazgo del prototipo, hito 3) | Alta si no se corrige | Alto | Destruir de forma irreversible la clave específica de cada caso, guardada fuera de las copias de la base de datos (un KMS por sí solo no basta si conserva la clave que la desenvuelve), o reconocer que los datos son recuperables hasta que caduquen las copias, con un plazo corto documentado en la EIPD; decidir en la revisión de seguridad ([ADR 0002](adr/0002-cifrado-por-caso.md)) | — |
 | R-11 | Todo depende de una sola persona (observación, venta, configuración, soporte) | Alta | Medio | Acotar a 2 clínicas; documentar procedimientos | Q-13 |
 | R-12 | **Documental:** los documentos de referencia (MVP EE. UU., Fase 1 España) siguen con textos y cifras superadas y pueden reutilizarse por error en material para clínicas | Media | Medio | `docs/` es la referencia de trabajo; lo que no está confirmado queda abierto ([README §5](README.md#5-estrategia-de-resolución-de-conflictos)); cada diferencia queda como `C-##` | C-01 a C-14 |
 | R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir. Desde el 19-dic también contiene el código del prototipo ([D-027](DECISION_LOG.md#d-027)): escaneo de secretos obligatorio; cerrarlo más adelante no retira las copias hechas mientras fue público | — |
@@ -119,3 +120,4 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | 2026-12-19 | 0.4 | Q-02 a Q-06 cerradas por decisiones de Mauricio; ya no hay preguntas bloqueantes. Nuevas Q-19 a Q-21 y R-15, R-16. C-04, C-05 y C-08 cerradas; C-01 parcialmente resuelta; C-12 pendiente de la condición del DPD. Bloqueos y próximos pasos actualizados. |
 | 2026-12-19 | 0.5 | Nuevas Q-22 a Q-26 y R-17 por los escenarios de incorporación de acompañantes. |
 | 2026-12-19 | 0.6 | R-13 incluye el código del prototipo (D-027). Próximo paso 7 actualizado por D-020 modificada. |
+| 2026-12-20 | 0.7 | Nuevo R-18: la purga criptográfica no cubre copias de seguridad si la clave vive en la misma base de datos. |

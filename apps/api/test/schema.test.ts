@@ -24,7 +24,12 @@ const addContact = (caseId: string, role: 'primary' | 'secondary') =>
 describe('migrations', () => {
   it('are reversible and idempotent', async () => {
     expect(await migrateUp(db)).toEqual([]);
-    const all = ['0001_initial_model', '0002_status_event_order', '0003_claim_flow'];
+    const all = [
+      '0001_initial_model',
+      '0002_status_event_order',
+      '0003_claim_flow',
+      '0004_authorization_export',
+    ];
     for (const v of [...all].reverse()) expect(await migrateDownOne(db)).toBe(v);
     expect(await migrateDownOne(db)).toBeNull();
     expect(await migrateUp(db)).toEqual(all);
