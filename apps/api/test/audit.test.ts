@@ -48,6 +48,21 @@ describe('AuditLog', () => {
     ).rejects.toThrow(/free text/);
   });
 
+  it('accepts export evidence only in its exact format', async () => {
+    const ok = { export_id: '0b7e3c1a-5d2f-4e8b-9a61-3f2c7d9e1b40', sha256: 'a'.repeat(64) };
+    await audit.record(db, { type: 'authorization.export_received', details: ok });
+    for (const bad of [
+      { export_id: 'Paciente Inés' },
+      { export_id: '0B7E3C1A-5D2F-4E8B-9A61-3F2C7D9E1B40' },
+      { sha256: 'a'.repeat(63) },
+      { sha256: 'María '.repeat(11) },
+    ]) {
+      await expect(
+        audit.record(db, { type: 'authorization.export_received', details: bad }),
+      ).rejects.toThrow(/free text/);
+    }
+  });
+
   it('requires a 32-byte key', () => {
     expect(() => new AuditLog(Buffer.alloc(8))).toThrow(/32 bytes/);
   });

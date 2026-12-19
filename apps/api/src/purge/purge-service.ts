@@ -28,6 +28,7 @@ export type PreparedExport = Readonly<{
   sha256: string;
 }>;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Roles allowed to obtain patient authorisations (PROVISIONAL, pending the clinic DPO). */
 export const EXPORT_ROLES: readonly string[] = Object.freeze(['clinic_admin', 'admission']);
 
@@ -124,14 +125,19 @@ export class PurgeService {
         actorId: staffId,
         caseId,
         type: 'authorization.export_prepared',
+        details: { export_id: exportId, sha256: digest.toString('hex') },
       });
       return Object.freeze({ exportId, payload, sha256: digest.toString('hex') });
     });
   }
 
   /**
-   * Phase 2: the clinic confirms it stored the exact payload by echoing its
-   * SHA-256. Only then can the case be purged.
+   * Phase 2: an authenticated staff member of the clinic declares that the
+   * clinic stored the exact payload, by echoing its SHA-256. This is a
+   * declaration of receipt by that person, recorded in the audit trail; it does
+   * not prove where or how the clinic keeps the file. The delivery channel and
+   * the clinic's procedure remain pending the clinic DPO. Only after this
+   * declaration can the case be purged.
    */
   async confirmReceipt(
     clinicId: string,
@@ -139,10 +145,17 @@ export class PurgeService {
     exportId: string,
     sha256Hex: string,
   ): Promise<void> {
-    const mismatch = await withTransaction(this.#db, async (tx): Promise<string | null> => {
+    type Mismatch = { caseId: string; exportId: string };
+    const mismatch = await withTransaction(this.#db, async (tx): Promise<Mismatch | null> => {
       await this.#assertStaff(tx, clinicId, staffId, EXPORT_ROLES);
-      const r = await tx.query<{ case_id: string; payload_hash: Buffer; received_at: Date | null }>(
-        `SELECT e.case_id, e.payload_hash, e.received_at FROM authorization_export e
+      if (!UUID.test(exportId)) throw new DomainError('not_found');
+      const r = await tx.query<{
+        id: string;
+        case_id: string;
+        payload_hash: Buffer;
+        received_at: Date | null;
+      }>(
+        `SELECT e.id, e.case_id, e.payload_hash, e.received_at FROM authorization_export e
            JOIN patient_case c ON c.id = e.case_id
           WHERE e.id = $1 AND c.clinic_id = $2 FOR UPDATE OF e`,
         [exportId, clinicId],
@@ -153,16 +166,17 @@ export class PurgeService {
       const given = /^[0-9a-f]{64}$/i.test(sha256Hex)
         ? Buffer.from(sha256Hex, 'hex')
         : Buffer.alloc(0);
-      if (!given.equals(row.payload_hash)) return row.case_id;
+      if (!given.equals(row.payload_hash)) return { caseId: row.case_id, exportId: row.id };
       await tx.query(
         'UPDATE authorization_export SET received_at = $2, received_by = $3 WHERE id = $1',
-        [exportId, this.#now(), staffId],
+        [row.id, this.#now(), staffId],
       );
       await this.#audit.record(tx, {
         clinicId,
         actorId: staffId,
         caseId: row.case_id,
         type: 'authorization.export_received',
+        details: { export_id: row.id, sha256: row.payload_hash.toString('hex') },
       });
       return null;
     });
@@ -170,9 +184,9 @@ export class PurgeService {
       await this.#audit.record(this.#db, {
         clinicId,
         actorId: staffId,
-        caseId: mismatch,
+        caseId: mismatch.caseId,
         type: 'authorization.export_rejected',
-        details: { reason: 'hash_mismatch' },
+        details: { reason: 'hash_mismatch', export_id: mismatch.exportId },
       });
       throw new DomainError('invalid_input', 'sha256');
     }

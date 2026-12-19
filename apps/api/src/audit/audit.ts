@@ -28,14 +28,25 @@ export type AuditEventType =
   | 'status.undone'
   | 'notification.sent';
 
-const ALLOWED_DETAIL_KEYS = new Set([
-  'role',
-  'kind',
-  'channel',
-  'result',
-  'reason',
-  'count',
-  'status_code',
+const SHORT_CODE = /^[a-z0-9_.-]{1,40}$/;
+
+/**
+ * Allow-listed detail keys and the only shape a string value may take for
+ * each. `export_id` and `sha256` keep the minimum evidence that links a
+ * receipt to its export after the purge deletes `authorization_export`
+ * (F-10): a random identifier and the digest of a payload that embeds that
+ * identifier, so neither reveals nor lets anyone guess the personal content.
+ */
+const DETAIL_FORMATS: ReadonlyMap<string, RegExp> = new Map([
+  ['role', SHORT_CODE],
+  ['kind', SHORT_CODE],
+  ['channel', SHORT_CODE],
+  ['result', SHORT_CODE],
+  ['reason', SHORT_CODE],
+  ['count', SHORT_CODE],
+  ['status_code', SHORT_CODE],
+  ['export_id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/],
+  ['sha256', /^[0-9a-f]{64}$/],
 ]);
 
 export type AuditDetails = Readonly<Record<string, string | number | boolean>>;
@@ -65,9 +76,10 @@ export class AuditLog {
   async record(q: Queryable, e: AuditInput): Promise<void> {
     const details = e.details ?? {};
     for (const [k, v] of Object.entries(details)) {
-      if (!ALLOWED_DETAIL_KEYS.has(k)) throw new Error(`Audit detail key not allowed: ${k}`);
-      if (typeof v === 'string' && !/^[a-z0-9_.-]{1,40}$/.test(v)) {
-        throw new Error(`Audit detail value for ${k} must be a short code, not free text`);
+      const format = DETAIL_FORMATS.get(k);
+      if (!format) throw new Error(`Audit detail key not allowed: ${k}`);
+      if (typeof v === 'string' && !format.test(v)) {
+        throw new Error(`Audit detail value for ${k} does not match its format; no free text`);
       }
     }
     await q.query(

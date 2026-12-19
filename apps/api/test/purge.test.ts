@@ -176,6 +176,18 @@ describe('purge (F-10, RT-07, local A15 check)', () => {
     expect(trail.rows.map((r) => r.event_type)).toEqual(
       expect.arrayContaining(['case.created', 'case.discharged', 'case.purged']),
     );
+    // Minimum evidence survives the purge: which export was declared received, and
+    // its digest, so the clinic's stored copy can still be matched (no personal content).
+    const evidence = await db.query<{ event_type: string; details: Record<string, string> }>(
+      `SELECT event_type, details FROM audit_event
+        WHERE case_pseudo = $1 AND event_type LIKE 'authorization.export%' ORDER BY id`,
+      [audit.pseudonym(caseId)],
+    );
+    const proof = { export_id: exp.exportId, sha256: exp.sha256 };
+    expect(evidence.rows).toEqual([
+      { event_type: 'authorization.export_prepared', details: proof },
+      { event_type: 'authorization.export_received', details: proof },
+    ]);
   });
 
   it('never purges an open case', async () => {
@@ -236,6 +248,11 @@ describe('authorisation hand-over before purge (F-10)', () => {
       [audit.pseudonym(caseId)],
     );
     expect(rejected.rows[0]).toEqual({ n: 2 });
+
+    await expectDomain(
+      purge.confirmReceipt(clinicId, staffId, 'not-a-uuid', first.sha256),
+      'not_found',
+    );
 
     // Retry: a second export, confirmed correctly (twice is harmless).
     const retry = await purge.prepareExport(clinicId, staffId, caseId);
