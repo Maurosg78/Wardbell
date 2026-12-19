@@ -29,6 +29,7 @@ Cada tema tiene **una sola fuente principal**. Los demás documentos enlazan a e
 | [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md) | Hipótesis, evidencia, prueba prevista y criterio de confirmación o descarte | Métricas operativas del piloto (→ PILOT_PLAN) |
 | [PILOT_PLAN.md](PILOT_PLAN.md) | Clínicas objetivo, línea base, métricas, medición, criterios de éxito y condiciones de pausa | Hipótesis de fondo (→ ASSUMPTIONS) |
 | [RISKS_AND_OPEN_QUESTIONS.md](RISKS_AND_OPEN_QUESTIONS.md) | Riesgos, contradicciones detectadas, preguntas abiertas priorizadas, bloqueos y próximos pasos | — |
+| [TECHNICAL_FRAMEWORK_ES.md](TECHNICAL_FRAMEWORK_ES.md) | Requisitos técnicos, opciones comparadas de arquitectura y proveedores, modelo de datos, retención y purga, credenciales del acompañante y pruebas de abuso del piloto de Valencia. **Todo como propuesta** ([D-022](DECISION_LOG.md#d-022)) | Estado de las decisiones (→ DECISION_LOG), alcance funcional (→ MVP_SCOPE) |
 | [COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md) | Escenarios por investigar de incorporación y autorización de acompañantes (no son decisiones ni alcance) | Decisiones, hipótesis y preguntas (→ DECISION_LOG, ASSUMPTIONS, RISKS) |
 | [CHANGELOG.md](CHANGELOG.md) | Historial común de cambios de toda la carpeta | — |
 
