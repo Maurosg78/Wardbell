@@ -141,5 +141,5 @@ Además: auditoría de envíos y accesos sin datos de salud legibles; sesión de
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador del alcance del piloto de Valencia. |
-| 2026-12-19 | 0.3 | Canal confirmado con condición (D-013); F-02 con QR confirmado (D-018); F-04 con canal y respaldo. |
 | 2026-12-18 | 0.2 | F-08: respondida solo por enfermería, persistencia visual y referencia a D-025. Idiomas: valenciano y catalán fuera también de fase 2. |
+| 2026-12-19 | 0.3 | Canal confirmado con condición (D-013); F-02 con QR confirmado (D-018); F-04 con canal y respaldo. |

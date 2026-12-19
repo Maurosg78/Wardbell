@@ -1,6 +1,6 @@
 # Risks and Open Questions
 
-Versión 0.4 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
+Versión 0.5 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
 
 Cuando una pregunta o contradicción se resuelve, se marca como **Cerrada** con enlace a la decisión en [DECISION_LOG.md](DECISION_LOG.md). No se borra.
 
@@ -41,6 +41,11 @@ Preguntas que antes eran bloqueantes (cerradas):
 | <a id="q-19"></a>Q-19 | ¿WardBell designa DPD propio o externo? (Antes iba dentro de Q-06.) | Externo, y solo si la revisión legal lo considera necesario para un encargado de este tamaño. |
 | <a id="q-20"></a>Q-20 | ¿Qué alcance exacto se pide a la revisión legal externa? | Contrato de encargado, autorización del paciente, aviso de privacidad del acompañante, base para la EIPD de la clínica, WhatsApp y clasificación como producto sanitario ([D-026](DECISION_LOG.md#d-026)). |
 | <a id="q-21"></a>Q-21 | ¿Cuánto dura el token de reclamación del QR? | 15 min, como en el documento de España ([D-018](DECISION_LOG.md#d-018)). |
+| <a id="q-22"></a>Q-22 | E1: ¿puede un paciente capaz invitar a sus acompañantes con un QR, y cómo se evita que ese QR dé acceso a episodios futuros? ([COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md)) | Fuera del piloto. Si se estudia, el QR solo inicia una invitación limitada al episodio actual, revocable y con caducidad. |
+| <a id="q-23"></a>Q-23 | E2: si el paciente no tenía contacto registrado, ¿cómo se confirma a quién quiere incluir, que el teléfono es de esa persona y qué recibirá? | El paciente confirma en la tablet a quién y con qué papel; el dispositivo se aprueba con QR y código corto si el acompañante está presente, o por invitación al teléfono dictado si no. |
+| <a id="q-24"></a>Q-24 | E3: si el paciente no puede comunicarse, ¿quién puede autorizar que alguien reciba estados, y se guardan en WardBell los datos de quien solo aporta información? | Fuera del piloto ([D-024](DECISION_LOG.md#d-024)). Aportar datos no da acceso; ni la relación familiar ni un QR autorizan; ninguna excepción legal se toma como permiso para mostrar estados. Lo decide el protocolo de cada clínica con su DPD. |
+| <a id="q-25"></a>Q-25 | E4: ¿puede enfermería iniciar el registro o generar una invitación, qué comprobaciones requiere y quién autoriza? | Puede preparar un borrador, pero no se activa sin autorización registrada del paciente; queda registrado quién lo inició. |
+| <a id="q-26"></a>Q-26 | ¿Qué texto de autorización usa el paciente en cada escenario admitido y qué tipo de estados cubre? | Un único texto para E2 y E4 que cubre solo estados logísticos; E1 y E3 no se admiten en el piloto. A revisar en la revisión legal externa ([Q-20](#q-20)). |
 | <a id="q-17"></a>Q-17 | ¿La ventana de la Campana se ajusta a la duración típica de cada intervención ([D-025](DECISION_LOG.md#d-025))? Afecta a MVP_SCOPE F-01 y F-08, D-006, PILOT_PLAN y H-13. | No por ahora: se mantiene la ventana fija de 60 min (configurable 30-90) y la fase 0 recoge duraciones por tipo para decidir. |
 | <a id="q-18"></a>Q-18 | ¿Qué umbral de la fase 0 decide seguir, cambiar o parar? (Antes iba dentro de Q-05.) | Seguir si el decisor lo ve prioritario y el problema aparece en la mayoría de los casos observados. |
 
@@ -83,6 +88,7 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | R-10 | WardBell se considera producto sanitario | Baja | Alto | Estados solo logísticos; consulta a especialista | H-11 |
 | R-15 | La revisión legal no cabe en el tope de 2.500 € + IVA o pide más alcance, y retrasa el piloto | Media | Medio | Pedir varios presupuestos con alcance cerrado; volver a decidir antes de contratar ([D-026](DECISION_LOG.md#d-026)) | D-026, Q-20 |
 | R-16 | Clínicas con canales distintos (una con WhatsApp, otra solo SMS) complican comparar resultados | Media | Bajo | Registrar el canal de cada clínica y analizar por clínica | D-013 |
+| R-17 | Un familiar presente o alguien con un QR recibe estados sin la autorización del paciente | Baja | Alto | Aportar datos o tener un QR no autoriza; aprobación en tablet; flujos usados en el piloto revisados con cada clínica y su DPD ([COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md)) | D-018, Q-24 |
 | R-11 | Todo depende de una sola persona (observación, venta, configuración, soporte) | Alta | Medio | Acotar a 2 clínicas; documentar procedimientos | Q-13 |
 | R-12 | **Documental:** los documentos de referencia (MVP EE. UU., Fase 1 España) siguen con textos y cifras superadas y pueden reutilizarse por error en material para clínicas | Media | Medio | `docs/` es la referencia de trabajo; lo que no está confirmado queda abierto ([README §5](README.md#5-estrategia-de-resolución-de-conflictos)); cada diferencia queda como `C-##` | C-01 a C-14 |
 | R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir | — |
@@ -99,8 +105,9 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 2. Elegir las 2 clínicas de la fase 0 y pedir la conversación con la supervisora y con gerencia.
 3. Preparar la hoja anónima de observación de la fase 0 (documento, sin código).
 4. Marco técnico de España como documentación y opciones comparadas, sin elegir arquitectura ni proveedores ([D-022](DECISION_LOG.md#d-022)).
-5. Confirmar o corregir las opciones provisionales Q-01 y Q-07 a Q-21.
-6. No se escribe código del alcance completo hasta terminar las dos semanas de observación ([D-020](DECISION_LOG.md#d-020)).
+5. Confirmar o corregir las opciones provisionales Q-01 y Q-07 a Q-26.
+6. Revisar con cada clínica y su DPD, antes de usar datos reales, los flujos de incorporación que se usen en el piloto (E2 y la parte de E4 que hace Admisión). E1 y E3 quedan como investigación futura.
+7. No se escribe código del alcance completo hasta terminar las dos semanas de observación ([D-020](DECISION_LOG.md#d-020)).
 
 ## Historial de este documento
 
@@ -110,3 +117,4 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | 2026-12-18 | 0.2 | C-03 cerrada por D-012. C-06 cerrada por D-005. Q-01 deja de ser bloqueante (opción provisional). Nueva Q-17. Q-05 acotada a si la observación cuenta dentro del piloto; el umbral pasa a Q-18. C-08 parcialmente resuelta por D-020. Nuevos riesgos documentales R-12 a R-14. Bloqueo del repositorio resuelto. R-13 recoge que el repositorio es público por ahora y qué no se publica. |
 | 2026-12-19 | 0.3 | R-13: repositorio público por decisión de Mauricio, sin plan ni fecha para cambiarlo. |
 | 2026-12-19 | 0.4 | Q-02 a Q-06 cerradas por decisiones de Mauricio; ya no hay preguntas bloqueantes. Nuevas Q-19 a Q-21 y R-15, R-16. C-04, C-05 y C-08 cerradas; C-01 parcialmente resuelta; C-12 pendiente de la condición del DPD. Bloqueos y próximos pasos actualizados. |
+| 2026-12-19 | 0.5 | Nuevas Q-22 a Q-26 y R-17 por los escenarios de incorporación de acompañantes. |

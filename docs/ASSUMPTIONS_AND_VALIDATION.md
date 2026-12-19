@@ -1,6 +1,6 @@
 # Assumptions and Validation
 
-Versión 0.3 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: hipótesis, evidencia, prueba prevista, responsable y criterio para confirmar o descartar.
+Versión 0.4 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: hipótesis, evidencia, prueba prevista, responsable y criterio para confirmar o descartar.
 
 Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra la consecuencia en [DECISION_LOG.md](DECISION_LOG.md). Las métricas y umbrales del piloto se definen en [PILOT_PLAN.md](PILOT_PLAN.md); aquí solo se enlazan.
 
@@ -23,6 +23,8 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 | [H-10](#h-10) | Un precio por centro en tramos por casos es aceptable | Alto | Cierre del piloto | Sin probar |
 | [H-11](#h-11) | Con estados solo logísticos, WardBell no es producto sanitario | Alto | Antes del piloto (legal) | Sin probar |
 | [H-12](#h-12) | Los avisos no hacen que el acompañante se sienta tratado de forma impersonal | Alto | Piloto | Sin probar |
+| [H-14](#h-14) | Algunos pacientes capaces prefieren invitar ellos mismos a sus acompañantes, episodio a episodio | Bajo | Fase 0 (entrevistas) | Sin probar |
+| [H-15](#h-15) | Hipótesis por comprobar: en la CMA privada sería poco frecuente que un paciente llegue sin poder comunicarse, y la clínica lo resolvería fuera de WardBell | Medio | Fase 0 | Sin probar |
 | [H-13](#h-13) | Ajustar la disponibilidad de la Campana a la duración típica de la intervención puede mejorar el momento en que el acompañante puede pedir una actualización | Medio | Fase 0 (datos) y piloto | Sin probar |
 
 ---
@@ -123,10 +125,26 @@ Una hipótesis no es una decisión. Cuando se confirma o descarta, se registra l
 - **Indicio en contra si:** las duraciones son parecidas, o registrar el tipo de intervención añadiría tiempo en Admisión o datos clínicos al sistema.
 - **Responsable:** Mauricio.
 
+### H-14
+**Algunos pacientes capaces prefieren invitar ellos mismos a sus acompañantes, episodio a episodio**
+- **Origen:** escenario E1 de [COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md). No es una decisión ni cambia el alcance.
+- **Prueba prevista:** preguntar en la fase 0 a Admisión y a pacientes recurrentes cómo eligen hoy a quién se informa.
+- **Señal a favor si:** los pacientes recurrentes quieren elegir o cambiar acompañantes en cada visita.
+- **Responsable:** Mauricio.
+
+### H-15
+**Hipótesis por comprobar: en la CMA privada sería poco frecuente que un paciente llegue sin poder comunicarse, y la clínica lo resolvería fuera de WardBell**
+- **Estado:** sin evidencia. No es una conclusión sobre la frecuencia de estos casos.
+- **Origen:** escenario E3 de [COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md); coherente con [D-024](DECISION_LOG.md#d-024) (Propuesta).
+- **Prueba prevista:** preguntar en la fase 0 cuántas veces ocurre y cómo se informa hoy a la familia.
+- **Si es falsa:** habría que valorar con la clínica y su DPD si el escenario entra en una fase posterior; nunca por defecto.
+- **Responsable:** Mauricio.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador con 12 hipótesis. |
-| 2026-12-19 | 0.3 | H-02: el umbral del piloto es una señal inicial, no confirmación. H-09 y H-11 ligadas a la revisión legal externa y al DPD de cada clínica. |
 | 2026-12-18 | 0.2 | H-01: fase 0 de dos semanas y umbral en Q-18. Nueva H-13 (ventana de la Campana por tipo de intervención), descrita como hipótesis orientativa: qué evidencia se obtiene sin implementar el ajuste y medición sin identificar pacientes. |
+| 2026-12-19 | 0.3 | H-02: el umbral del piloto es una señal inicial, no confirmación. H-09 y H-11 ligadas a la revisión legal externa y al DPD de cada clínica. |
+| 2026-12-19 | 0.4 | Nuevas H-14 y H-15, ligadas a los escenarios de incorporación de acompañantes. H-15 formulada como hipótesis por comprobar. Historial ordenado cronológicamente. |
