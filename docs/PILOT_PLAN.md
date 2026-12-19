@@ -97,5 +97,5 @@ Se **para** o se replantea el piloto si:
 | Fecha | Versión | Cambio |
 |---|---|---|
 | 2026-12-18 | 0.1 | Primer borrador a partir del documento de España, el guion comercial y las decisiones de Mauricio. |
-| 2026-12-19 | 0.3 | Umbral principal confirmado (1 de 2 clínicas, señal inicial). Observación separada de las 6-8 semanas. Criterios de entrada: revisión legal externa, EIPD de la clínica con su DPD, canal aprobado por el DPD, revisión de seguridad. |
 | 2026-12-18 | 0.2 | Fase 0: dos semanas antes de programar (D-020). Línea base: duración por categoría de intervención sin identificar pacientes y sujeta a revisión del DPD (indicio para D-025). Campana: tiempo hasta la respuesta de enfermería. |
+| 2026-12-19 | 0.3 | Umbral principal confirmado (1 de 2 clínicas, señal inicial). Observación separada de las 6-8 semanas. Criterios de entrada: revisión legal externa, EIPD de la clínica con su DPD, canal aprobado por el DPD, revisión de seguridad. |
