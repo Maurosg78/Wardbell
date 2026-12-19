@@ -9,12 +9,17 @@ Estado: **Hecho** (código y test automático), **Parcial**, **Pendiente**, **Ma
 | RT-07 | Purga ilegible también en copias | `apps/api/src/crypto/key-service.ts` (clave por caso envuelta), tabla `case_key` | `crypto.test.ts`, `schema.test.ts` › purge cascade | Parcial (falta tarea de purga, hito 3) |
 | RT-08 | Sin terceros en la web del acompañante | `apps/api/src/http/security-headers.ts` (CSP sin orígenes externos) | `app.test.ts` › security headers | Parcial (falta la web, hito 1) |
 | RT-10 | Auditoría seudonimizada, sin datos de salud | `apps/api/src/audit/audit.ts`, tabla `audit_event` solo-añadir | `audit.test.ts`, `schema.test.ts` › append-only | Hecho |
-| RT-11 | Datos y claves separados por clínica | Clave de clínica derivada por clínica (`LocalKeyService`) | `crypto.test.ts` › another clinic | Parcial (falta control de acceso por clínica en la API) |
+| RT-11 | Datos y claves separados por clínica | Clave por clínica (`LocalKeyService`); toda consulta del servicio filtra por `clinic_id` | `crypto.test.ts` › another clinic; `cases.test.ts` › RT-11 | Parcial (falta sesión del personal, hito A) |
 | RT-12 | Ningún secreto en el repositorio | `.gitignore`, `.env.example` sin valores, gitleaks en CI | CI `secrets` | Hecho |
 | RT-13 | WhatsApp apagable por clínica | `clinic.whatsapp_enabled` falso por defecto | `schema.test.ts` › WhatsApp off | Parcial (falta el adaptador) |
 | D-014 | La clínica solo puede acortar 4 h | `clinic.access_ttl_minutes` ≤ 240 | `schema.test.ts` › 4 h | Hecho |
 | D-017 | 1 principal + 2 secundarios | Índice `contact_one_primary`, disparador `contact_limit` | `schema.test.ts` › contacts | Hecho |
-| F-01 | Una autorización activa por caso | Índice `patient_authorization_one_active` | `schema.test.ts` › authorisation | Parcial (falta la API, hito 1) |
+| F-01 | Caso con autorización; sin ella no hay avisos; revocar corta el acceso | `cases/case-service.ts` (`createCase`, `revokeAuthorization`), índice `patient_authorization_one_active` | `cases.test.ts` › createCase, A4 | Parcial (base técnica; flujo de Admisión en hito A) |
+| F-04 / RT-02 / RT-03 | Aviso neutro con enlace genérico, sin datos ni token | `notify/notifier.ts` (`neutralMessage`, `FakeNotifier`) | `cases.test.ts` › neutral text | Parcial (adaptadores reales tras la revisión) |
+| F-05 | Línea de tiempo ES/EN con nombre de pila y código | `companion/companion-service.ts`, `GET /api/companion/timeline` | `cases.test.ts` › timeline | Parcial (falta la web) |
+| F-06 / D-009 | Solo estados del catálogo de la clínica; deshacer 5 s | `CaseService.sendStatus`, `undoStatus` | `cases.test.ts` › sendStatus, undo | Hecho (lado servidor) |
+| RT-04 | Un GET no concede ni cambia nada | `GET /api/companion/timeline` solo lee | `cases.test.ts` › timeline | Hecho para esta ruta |
+| RT-06 / A3 / A4 / A6 | Eliminar contacto, revocar autorización o caducar corta el acceso en el siguiente intento | `CompanionService.resolveSession` (sin caché) | `cases.test.ts` › A3, A4, A6 | Hecho |
 | ASVS V13/V14 | Configuración segura y cabeceras | `config.ts` (validación, sin producción), `security-headers.ts` | `config.test.ts`, `app.test.ts` | Hecho |
 | ASVS V16 | Errores y registros sin datos sensibles | `app.ts` (serializadores sin cuerpos, errores genéricos) | `app.test.ts` › no leaks | Hecho |
 | A2, A8, A15 (final) | Ver [marco técnico §8](TECHNICAL_FRAMEWORK_ES.md#8-plan-de-pruebas-de-abuso) | — | — | Manual/externo |
