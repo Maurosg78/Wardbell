@@ -162,11 +162,12 @@ export class PurgeService {
       );
       const row = r.rows[0];
       if (!row) throw new DomainError('not_found');
-      if (row.received_at) return null;
       const given = /^[0-9a-f]{64}$/i.test(sha256Hex)
         ? Buffer.from(sha256Hex, 'hex')
         : Buffer.alloc(0);
+      // A repeat is idempotent only with the right digest; a wrong one is always rejected.
       if (!given.equals(row.payload_hash)) return { caseId: row.case_id, exportId: row.id };
+      if (row.received_at) return null;
       await tx.query(
         'UPDATE authorization_export SET received_at = $2, received_by = $3 WHERE id = $1',
         [row.id, this.#now(), staffId],

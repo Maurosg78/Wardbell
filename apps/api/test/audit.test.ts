@@ -52,6 +52,10 @@ describe('AuditLog', () => {
     const ok = { export_id: '0b7e3c1a-5d2f-4e8b-9a61-3f2c7d9e1b40', sha256: 'a'.repeat(64) };
     await audit.record(db, { type: 'authorization.export_received', details: ok });
     for (const bad of [
+      { export_id: 7 },
+      { export_id: true },
+      { sha256: 7 },
+      { sha256: false },
       { export_id: 'Paciente Inés' },
       { export_id: '0B7E3C1A-5D2F-4E8B-9A61-3F2C7D9E1B40' },
       { sha256: 'a'.repeat(63) },
@@ -59,7 +63,7 @@ describe('AuditLog', () => {
     ]) {
       await expect(
         audit.record(db, { type: 'authorization.export_received', details: bad }),
-      ).rejects.toThrow(/free text/);
+      ).rejects.toThrow(/free text|must be a string/);
     }
   });
 

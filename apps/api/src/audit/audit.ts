@@ -34,8 +34,11 @@ const SHORT_CODE = /^[a-z0-9_.-]{1,40}$/;
  * Allow-listed detail keys and the only shape a string value may take for
  * each. `export_id` and `sha256` keep the minimum evidence that links a
  * receipt to its export after the purge deletes `authorization_export`
- * (F-10): a random identifier and the digest of a payload that embeds that
- * identifier, so neither reveals nor lets anyone guess the personal content.
+ * (F-10). Both are derived, pseudonymised evidence linked to `case_pseudo`:
+ * a random identifier and the unkeyed SHA-256 of a payload that embeds it. They
+ * hold no direct personal field, but they are not anonymous and must not be
+ * described as impossible to use for inference. Their retention is left to the
+ * clinic DPO.
  */
 const DETAIL_FORMATS: ReadonlyMap<string, RegExp> = new Map([
   ['role', SHORT_CODE],
@@ -48,6 +51,9 @@ const DETAIL_FORMATS: ReadonlyMap<string, RegExp> = new Map([
   ['export_id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/],
   ['sha256', /^[0-9a-f]{64}$/],
 ]);
+
+/** Keys whose value must be a string of the exact format: numbers and booleans never pass. */
+const STRING_ONLY: ReadonlySet<string> = new Set(['export_id', 'sha256']);
 
 export type AuditDetails = Readonly<Record<string, string | number | boolean>>;
 
@@ -78,6 +84,9 @@ export class AuditLog {
     for (const [k, v] of Object.entries(details)) {
       const format = DETAIL_FORMATS.get(k);
       if (!format) throw new Error(`Audit detail key not allowed: ${k}`);
+      if (STRING_ONLY.has(k) && typeof v !== 'string') {
+        throw new Error(`Audit detail value for ${k} must be a string`);
+      }
       if (typeof v === 'string' && !format.test(v)) {
         throw new Error(`Audit detail value for ${k} does not match its format; no free text`);
       }

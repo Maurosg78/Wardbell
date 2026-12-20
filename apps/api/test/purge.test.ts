@@ -259,6 +259,11 @@ describe('authorisation hand-over before purge (F-10)', () => {
     expect(retry.exportId).not.toBe(first.exportId);
     await purge.confirmReceipt(clinicId, staffId, retry.exportId, retry.sha256);
     await purge.confirmReceipt(clinicId, staffId, retry.exportId, retry.sha256);
+    // Once received, a repeat with a wrong digest is still rejected (and audited).
+    await expectDomain(
+      purge.confirmReceipt(clinicId, staffId, retry.exportId, 'f'.repeat(64)),
+      'invalid_input',
+    );
     await purge.purgeExpired();
     expect(await exists(caseId)).toBe(false);
   });
