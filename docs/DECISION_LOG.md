@@ -1,6 +1,6 @@
 # Decision Log
 
-Versión 0.4 · 2026-12-19 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
+Versión 0.5 · 2026-12-20 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
 
 ## Cómo leer este registro
 
@@ -39,7 +39,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-003](#d-003) | WardBell no sustituye la conversación clínica ni las malas noticias en persona | Confirmada |
 | [D-004](#d-004) | Ahorro de llamadas y liberación de boxes = datos exploratorios, no tesis | Confirmada |
 | [D-005](#d-005) | Campana Silenciosa dentro del piloto, activable por clínica | Confirmada |
-| [D-006](#d-006) | Parámetros de la Campana (quién la usa, cuándo se activa, escalado) | Propuesta |
+| [D-006](#d-006) | Parámetros de la Campana (quién la usa, cuándo se activa, escalado) | Confirmada en parte (disponibilidad y aviso, 20-dic) · resto Propuesta |
 | [D-007](#d-007) | Catálogo editable por la clínica aplazado a v1.1; WardBell configura el base | Confirmada |
 | [D-008](#d-008) | Estados predefinidos con variables de lugar y demora | Confirmada |
 | [D-009](#d-009) | Sin texto libre del personal en el piloto; nota libre a fase 2 | Propuesta |
@@ -62,6 +62,8 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-026](#d-026) | Revisión legal externa de privacidad sanitaria, alcance y precio cerrados, tope 2.500 € + IVA | Confirmada |
 | [D-027](#d-027) | El código va en este repositorio público hasta tener un MVP viable; se cerrará antes de lanzarlo | Confirmada |
 | [D-028](#d-028) | Plan de desarrollo del prototipo y estándares de ingeniería obligatorios | Confirmada |
+| [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
+| [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción | Confirmada (origen de los datos pendiente, [Q-28](RISKS_AND_OPEN_QUESTIONS.md#q-28)) |
 
 ---
 
@@ -111,6 +113,8 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Opción provisional (sin cambios en v0.2):** solo el contacto principal; disponible 60 min después del último estado (configurable 30-90); máximo una solicitud cada 60 min; punto ámbar sin sonido en la consola; a los 10 min sin respuesta, también aparece en el mostrador.
 - **Ya no está pendiente:** si la respuesta genérica del mostrador cierra la solicitud. No la cierra ([D-005](#d-005)).
 - **Sigue pendiente:** si el mostrador puede enviar ese mensaje intermedio y con qué texto ([Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)); si la ventana fija de 60 min se sustituye por una ajustada a la intervención ([D-025](#d-025)).
+- **Confirmado (2026-12-20, Mauricio: "la campana está disponible de inmediato con la advertencia que luego se reinicia en una hora y que la posibilidad de contestar está directamente relacionada con la capacidad de responder"):** la Campana está disponible desde el inicio del caso, sin esperar 60 min tras el último estado. Tras una solicitud, vuelve a estar disponible al cabo de una hora. Junto al botón, el acompañante ve que la respuesta depende de la capacidad del equipo para responder en ese momento. Sustituye la "disponibilidad 60 min tras el último estado" de la opción provisional.
+- **Sigue como propuesta:** solo el contacto principal ([Q-07](RISKS_AND_OPEN_QUESTIONS.md#q-07)) y el escalado al mostrador a los 10 min ([Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)).
 - **Reabrir si:** la observación muestra que la espera razonable sin noticias es distinta de 60 min.
 
 ### D-007
@@ -120,11 +124,13 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Motivo:** el editor abre una vía para que se cuelen estados clínicos y no es necesario para validar el valor.
 - **Consecuencias:** el documento de EE. UU. ("estados editables por el administrador") queda desalineado ([C-02](RISKS_AND_OPEN_QUESTIONS.md#c-02)); WardBell necesita un procedimiento de configuración por clínica.
 - **Reabrir si:** el ritmo de cambios pedidos por las clínicas desborda al equipo de WardBell.
+- **Catálogo base (2026-12-20, Mauricio: "por ahora partimos con esos"):** se parte de los 8 estados de la [nota de investigación §3](research/2026-12-19-flujo-cma-estados.md#3-catálogo-de-partida-inferencia-por-validar), que cada clínica puede ajustar con WardBell. Sigue abierto si el acompañante entra en la readaptación. Enviar audio, foto o vídeo es una idea por estudiar, no alcance ([Q-27](RISKS_AND_OPEN_QUESTIONS.md#q-27)).
 
 ### D-008
 **Se mantienen los estados predefinidos y las variables de lugar y demora**
 - 2026-12-18 · **Confirmada** · Mauricio
 - **Consecuencias:** cada opción de variable es un botón propio (lista cerrada, máximo 4 por variable) para mantener 2 toques.
+- **Ejemplo de demora (Mauricio, 2026-12-20):** "la cirugía ha empezado después de lo previsto; el paciente aún está en el procedimiento". Los motivos de demora describen tiempos y lugares, nunca el estado clínico ([D-029](#d-029)).
 
 ### D-009
 **Sin texto libre del personal en el piloto; la nota libre de 80 caracteres queda para fase 2, solo si el piloto la justifica**
@@ -259,6 +265,20 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **No cambia:** [D-022](#d-022). El stack de construcción es provisional y los proveedores se eligen tras la revisión legal y de seguridad.
 - **Sigue abierto:** quién es la persona responsable técnica que acepta el trabajo.
 
+### D-029
+**Términos de uso: WardBell da actualizaciones de estado del procedimiento; lo clínico se habla solo con el profesional responsable**
+- 2026-12-20 · **Confirmada** · Mauricio ("los términos de uso deben advertir que jamás se dará información delicada de los procedimientos, que es una actualización de estado de procedimiento, pero que la vía oficial cuando se requiera hablar del tratamiento o procedimiento en sí mismo es SOLO con el profesional que está a cargo del procedimiento, no con la enfermera, asistente, anestesista, etc.")
+- **Qué se fija:** los términos de uso y el aviso al acompañante dicen que WardBell nunca da información delicada del procedimiento, solo su estado. Para hablar del tratamiento o del procedimiento, la vía oficial es únicamente el profesional responsable del procedimiento, no enfermería, auxiliares ni anestesia.
+- **Consecuencias:** desarrolla [D-003](#d-003). Afecta al texto fijo de la Campana ([MVP_SCOPE F-08](MVP_SCOPE.md#f-08-campana-silenciosa)), al aviso de privacidad del acompañante y al texto de autorización ([Q-26](RISKS_AND_OPEN_QUESTIONS.md#q-26)). La redacción final pasa por la revisión legal externa ([D-026](#d-026)).
+- **Reabrir si:** nunca como principio; solo se revisa su redacción.
+
+### D-030
+**El caso lo crea quien esté en Admisión, con la mínima fricción**
+- 2026-12-20 · **Confirmada** · Mauricio ("es quien esté en admisión del paciente, con muy poca fricción; la mayor parte debiéramos sacarla de la misma ficha de ingreso")
+- **Qué se fija:** quien atiende la admisión crea el caso; no hace falta un rol nuevo.
+- **Pendiente:** tomar los datos de la ficha de ingreso o de la historia clínica choca con [D-001](#d-001) (piloto sin integración). Se decide en [Q-28](RISKS_AND_OPEN_QUESTIONS.md#q-28). Opción provisional: alta manual de menos de 30 s y estudio en paralelo del sistema de cada clínica.
+- **Consecuencias:** en el prototipo, el rol `admission` crea el caso.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -267,3 +287,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-18 | 0.2 | D-020: dos semanas de observación antes de programar (confirmado); queda abierto si cuentan dentro de las 6-8 semanas. D-012 ampliada. D-005: persistencia visual confirmada, cierra C-06. D-006 acotada. D-011: oferta concreta y NPS explícitos. Nueva D-025 (propuesta). |
 | 2026-12-19 | 0.3 | Nuevo estado "Confirmada con condición". D-011, D-018, D-019 (formato), D-020 y D-026 confirmadas; D-013 confirmada con condición (DPD de cada clínica). D-022: arquitectura y proveedores siguen como propuesta hasta la revisión legal y de seguridad. |
 | 2026-12-19 | 0.4 | D-020 modificada: el prototipo parte de las observaciones clínicas de Mauricio. D-021: autorizar el prototipo no da la base por revisada (pendiente). Nuevas D-027 (código en el repositorio público hasta el MVP viable) y D-028 (plan de desarrollo y estándares obligatorios). |
+| 2026-12-20 | 0.5 | Respuestas clínicas de Mauricio: D-006 en parte confirmada (Campana disponible de inmediato, se reinicia en una hora, aviso de capacidad); D-007 catálogo base de 8 estados; D-008 ejemplo de demora; nuevas D-029 (términos de uso) y D-030 (Admisión crea el caso). |
