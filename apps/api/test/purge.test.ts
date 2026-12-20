@@ -177,7 +177,7 @@ describe('purge (F-10, RT-07, local A15 check)', () => {
       expect.arrayContaining(['case.created', 'case.discharged', 'case.purged']),
     );
     // Minimum evidence survives the purge: which export was declared received, and
-    // its digest, so the clinic's stored copy can still be matched (no personal content).
+    // its digest, so the clinic's stored copy can still be matched: no direct personal fields; derived evidence linked to the pseudonymised case, retention pending the DPO.
     const evidence = await db.query<{ event_type: string; details: Record<string, string> }>(
       `SELECT event_type, details FROM audit_event
         WHERE case_pseudo = $1 AND event_type LIKE 'authorization.export%' ORDER BY id`,
