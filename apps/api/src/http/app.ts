@@ -34,6 +34,8 @@ export const STAFF_COOKIE = 'wb_staff';
 
 /** Roles that may create a case (D-030) and approve a companion's phone (PROVISIONAL). */
 const CASE_CREATORS: readonly StaffRole[] = ['admission', 'clinic_admin'];
+/** Who sends a status (Q-29, 22-dec: "ambos" = Admission and nursing). Other roles: PROVISIONAL, no. */
+const STATUS_SENDERS: readonly StaffRole[] = ['admission', 'nurse'];
 const CLAIM_APPROVERS: readonly StaffRole[] = ['admission', 'desk', 'clinic_admin'];
 
 const DOMAIN_STATUS: Readonly<Record<DomainError['code'], number>> = {
@@ -193,6 +195,40 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return reply.header('set-cookie', staffCookie(sessionToken)).send({ status: 'ok' });
     });
 
+    // Sign-in for the shared nursing-station tablet or PC (ADR 0006, PROVISIONAL).
+    // First use: the one-use code lets the person choose user name and password.
+    app.post<{ Body: { code?: unknown; username?: unknown; password?: unknown } }>(
+      '/api/staff/activate',
+      strictStaff,
+      async (req, reply) => {
+        const { code, username, password } = req.body;
+        const { sessionToken } = await staff.activate(code, username, password);
+        return reply.header('set-cookie', staffCookie(sessionToken)).send({ status: 'ok' });
+      },
+    );
+    app.post<{ Body: { username?: unknown; password?: unknown } }>(
+      '/api/staff/login',
+      strictStaff,
+      async (req, reply) => {
+        const { sessionToken } = await staff.login(req.body.username, req.body.password);
+        return reply.header('set-cookie', staffCookie(sessionToken)).send({ status: 'ok' });
+      },
+    );
+    // A clinic administrator creates the person beforehand; credentials come at activation.
+    app.post<{ Body: { displayName?: unknown; role?: unknown } }>(
+      '/api/staff/users',
+      async (req, reply) => {
+        const ctx = await requireStaff(req.headers.cookie, ['clinic_admin']);
+        const created = await staff.createUser(
+          ctx.clinicId,
+          ctx.staffId,
+          req.body.displayName,
+          req.body.role,
+        );
+        return reply.status(201).send(created);
+      },
+    );
+
     // Provisioning (PROVISIONAL): a clinic administrator issues a one-use code for a
     // person of their own clinic and hands it over in person. Shown once.
     app.post<{ Body: { staffId?: unknown } }>(
@@ -224,6 +260,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         } as never);
         return reply.status(201).send(created);
       });
+    }
+
+    if (deps.cases) {
+      const caseSvc = deps.cases;
+      // Q-29: Admission and nursing send statuses. Clinic and person come from the session;
+      // the body only names catalogue ids (no free text, D-009).
+      app.post<{ Params: { caseId: string }; Body: Record<string, unknown> }>(
+        '/api/staff/cases/:caseId/statuses',
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, STATUS_SENDERS);
+          const { catalogStatusId, placeOptionId, delayOptionId } = req.body;
+          const sent = await caseSvc.sendStatus({
+            clinicId: ctx.clinicId,
+            staffId: ctx.staffId,
+            caseId: req.params.caseId,
+            catalogStatusId,
+            placeOptionId,
+            delayOptionId,
+          } as never);
+          return reply.status(201).send(sent);
+        },
+      );
+      app.post<{ Params: { eventId: string } }>(
+        '/api/staff/statuses/:eventId/undo',
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, STATUS_SENDERS);
+          await caseSvc.undoStatus(ctx.clinicId, ctx.staffId, req.params.eventId);
+          return reply.send({ status: 'undone' });
+        },
+      );
     }
 
     const bell = deps.bell;
