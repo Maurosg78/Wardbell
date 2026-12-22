@@ -59,6 +59,12 @@ export class PurgeService {
       // Hito B / D-005: a Bell request stays visible until a nurse answers it with a
       // catalogue status, and a closed case cannot receive statuses. So the case is
       // not discharged while one is pending. PROVISIONAL rule, to confirm with clinics.
+      // Lock the case row first: ring() takes the same lock, so the two serialise and
+      // the check below sees any request committed before the case closes.
+      await tx.query('SELECT 1 FROM patient_case WHERE id = $1 AND clinic_id = $2 FOR UPDATE', [
+        caseId,
+        clinicId,
+      ]);
       const pending = await tx.query(
         'SELECT 1 FROM bell_request WHERE case_id = $1 AND answered_at IS NULL',
         [caseId],

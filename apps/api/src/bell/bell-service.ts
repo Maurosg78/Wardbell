@@ -88,7 +88,12 @@ export class BellService {
       );
       if (clinic.rows[0]?.bell_enabled !== true) throw new DomainError('forbidden');
       // Serialise concurrent taps of the same case.
-      await tx.query('SELECT 1 FROM patient_case WHERE id = $1 FOR UPDATE', [ctx.caseId]);
+      const c = await tx.query<{ state: string }>(
+        'SELECT state FROM patient_case WHERE id = $1 FOR UPDATE',
+        [ctx.caseId],
+      );
+      // After the discharge nobody can answer (a closed case admits no statuses).
+      if (c.rows[0]?.state !== 'open') throw new DomainError('conflict');
       const last = await tx.query<{ requested_at: Date; answered_at: Date | null }>(
         `SELECT requested_at, answered_at FROM bell_request WHERE case_id = $1
           ORDER BY requested_at DESC LIMIT 1`,

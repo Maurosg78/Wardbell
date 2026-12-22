@@ -287,4 +287,56 @@ describe('Campana (F-08, D-005, D-006)', () => {
     await bell.answer(clinicId, nurse, p.bellId, (await send(c.caseId)).eventId);
     expect((await bell.stateFor(c.ctxs[0]!)).state).toBe('answered');
   });
+
+  it('serialises ringing and discharging: a case is never closed with a request pending', async () => {
+    const c = await makeCase();
+    const purge = new PurgeService(db, keys, audit, now);
+    // A request is being registered (case row locked, bell inserted, not yet committed)
+    // when the discharge starts. The discharge must wait, then see it and refuse.
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT 1 FROM patient_case WHERE id = $1 FOR UPDATE', [c.caseId]);
+      await client.query(
+        'INSERT INTO bell_request (case_id, contact_id, requested_at) VALUES ($1, $2, $3)',
+        [c.caseId, c.ctxs[0]!.contactId, clock],
+      );
+      const discharge = purge.discharge(clinicId, nurse, c.caseId).then(
+        () => 'discharged',
+        (e: unknown) => (e instanceof DomainError ? e.code : 'other'),
+      );
+      await new Promise((r) => setTimeout(r, 150));
+      await client.query('COMMIT');
+      expect(await discharge).toBe('conflict');
+    } finally {
+      client.release();
+    }
+    const r = await db.query<{ state: string }>('SELECT state FROM patient_case WHERE id = $1', [
+      c.caseId,
+    ]);
+    expect(r.rows[0]!.state).toBe('open');
+  });
+
+  it('refuses to ring once the case is discharged', async () => {
+    const c = await makeCase();
+    const purge = new PurgeService(db, keys, audit, now);
+    await purge.discharge(clinicId, nurse, c.caseId);
+    await expect(bell.ring(c.ctxs[0]!)).rejects.toSatisfy(
+      (e) => e instanceof DomainError && e.code === 'conflict',
+    );
+  });
+
+  it('never leaves a closed case with a pending request under concurrent ring and discharge', async () => {
+    for (let i = 0; i < 15; i++) {
+      const c = await makeCase();
+      const purge = new PurgeService(db, keys, audit, now);
+      await Promise.allSettled([bell.ring(c.ctxs[0]!), purge.discharge(clinicId, nurse, c.caseId)]);
+      const r = await db.query(
+        `SELECT 1 FROM patient_case p JOIN bell_request b ON b.case_id = p.id
+          WHERE p.id = $1 AND p.state = 'discharged' AND b.answered_at IS NULL`,
+        [c.caseId],
+      );
+      expect(r.rowCount).toBe(0);
+    }
+  });
 });
