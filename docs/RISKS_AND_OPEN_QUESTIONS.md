@@ -1,6 +1,6 @@
 # Risks and Open Questions
 
-Versión 0.5 · 2026-12-19 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
+Versión 0.9 · 2026-12-22 · Estado: **Borrador** · Fuente principal de: riesgos, contradicciones detectadas, preguntas abiertas, bloqueos y próximos pasos.
 
 Cuando una pregunta o contradicción se resuelve, se marca como **Cerrada** con enlace a la decisión en [DECISION_LOG.md](DECISION_LOG.md). No se borra.
 
@@ -28,7 +28,7 @@ Preguntas que antes eran bloqueantes (cerradas):
 | ID | Pregunta | Opción provisional (pendiente de confirmar) |
 |---|---|---|
 | <a id="q-01"></a>Q-01 | **Campana: ¿puede el mostrador enviar un mensaje intermedio a los 10 min, y quién de enfermería responde en cada clínica?** Ya está decidido que ese mensaje no cierra la solicitud ([D-005](DECISION_LOG.md#d-005)). Antes era bloqueante; ahora tiene opción provisional. | Sí: el mostrador puede enviar "El equipo está avisado y le informará en breve", que aparece en la línea de tiempo sin cambiar el estado a respondida. Cada clínica nombra el rol de enfermería que responde. |
-| <a id="q-07"></a>Q-07 | ¿Solo el contacto principal puede usar la Campana? | Sí, solo el principal, para no multiplicar solicitudes. |
+| <a id="q-07"></a>Q-07 | ¿Solo el contacto principal puede usar la Campana? (La disponibilidad inmediata, el reinicio a la hora y el aviso de capacidad ya están confirmados en [D-006](DECISION_LOG.md#d-006).) | Sí, solo el principal, para no multiplicar solicitudes. |
 | <a id="q-08"></a>Q-08 | ¿La caducidad de 4 h es configurable entre 2 y 24 h o la clínica solo puede acortarla? | 4 h por defecto; la clínica solo puede acortar. |
 | <a id="q-09"></a>Q-09 | ¿Cómo se redacta el aviso de que alguien quiere hablar con el acompañante? | "El equipo quiere hablar con usted. Por favor, acérquese a [lugar]." Sin nombrar al cirujano. |
 | <a id="q-10"></a>Q-10 | ¿Aplicamos al catálogo de Valencia las correcciones de copy ya decididas para EE. UU.? | Sí: nombre de pila en lugar de "su familiar"; sin "es algo habitual"; revisar "descansando tranquilo". |
@@ -46,6 +46,9 @@ Preguntas que antes eran bloqueantes (cerradas):
 | <a id="q-24"></a>Q-24 | E3: si el paciente no puede comunicarse, ¿quién puede autorizar que alguien reciba estados, y se guardan en WardBell los datos de quien solo aporta información? | Fuera del piloto ([D-024](DECISION_LOG.md#d-024)). Aportar datos no da acceso; ni la relación familiar ni un QR autorizan; ninguna excepción legal se toma como permiso para mostrar estados. Lo decide el protocolo de cada clínica con su DPD. |
 | <a id="q-25"></a>Q-25 | E4: ¿puede enfermería iniciar el registro o generar una invitación, qué comprobaciones requiere y quién autoriza? | Puede preparar un borrador, pero no se activa sin autorización registrada del paciente; queda registrado quién lo inició. |
 | <a id="q-26"></a>Q-26 | ¿Qué texto de autorización usa el paciente en cada escenario admitido y qué tipo de estados cubre? | Un único texto para E2 y E4 que cubre solo estados logísticos; E1 y E3 no se admiten en el piloto. A revisar en la revisión legal externa ([Q-20](#q-20)). |
+| <a id="q-27"></a>Q-27 | ¿Puede el personal enviar audio, foto o vídeo al acompañante? (Mauricio, 20-dic: "vemos la posibilidad de mandar archivos de audio y foto/video".) | Fuera del piloto, como idea por estudiar. Una foto o un audio del paciente es dato de salud y de imagen, permite comunicar contenido clínico que el catálogo cerrado evita ([D-003](DECISION_LOG.md#d-003), [D-009](DECISION_LOG.md#d-009), [D-029](DECISION_LOG.md#d-029)) y amplía la revisión legal. Si se estudia, empezar por contenido de la clínica, no del paciente (por ejemplo, un audio fijo de bienvenida o una foto de la sala de espera). |
+| <a id="q-28"></a>Q-28 | **Cerrada por [D-030](DECISION_LOG.md#d-030) (22-dic).** Piloto sin conexión al sistema de la clínica; alta manual en Admisión. | Se pregunta en paralelo a las 2 clínicas qué sistema usan y qué exponen (HL7, FHIR, exportación); integración en fase 2 si es viable. |
+| <a id="q-29"></a>Q-29 | ¿Quién envía cada estado (circulante, URPA, mostrador) y desde qué dispositivo? Depende de Q-28. | Tablet compartida por zona; envía quien atiende al paciente en esa fase. |
 | <a id="q-17"></a>Q-17 | ¿La ventana de la Campana se ajusta a la duración típica de cada intervención ([D-025](DECISION_LOG.md#d-025))? Afecta a MVP_SCOPE F-01 y F-08, D-006, PILOT_PLAN y H-13. | No por ahora: se mantiene la ventana fija de 60 min (configurable 30-90) y la fase 0 recoge duraciones por tipo para decidir. |
 | <a id="q-18"></a>Q-18 | ¿Qué umbral de la fase 0 decide seguir, cambiar o parar? (Antes iba dentro de Q-05.) | Seguir si el decisor lo ve prioritario y el problema aparece en la mayoría de los casos observados. |
 
@@ -89,9 +92,10 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | R-15 | La revisión legal no cabe en el tope de 2.500 € + IVA o pide más alcance, y retrasa el piloto | Media | Medio | Pedir varios presupuestos con alcance cerrado; volver a decidir antes de contratar ([D-026](DECISION_LOG.md#d-026)) | D-026, Q-20 |
 | R-16 | Clínicas con canales distintos (una con WhatsApp, otra solo SMS) complican comparar resultados | Media | Bajo | Registrar el canal de cada clínica y analizar por clínica | D-013 |
 | R-17 | Un familiar presente o alguien con un QR recibe estados sin la autorización del paciente | Baja | Alto | Aportar datos o tener un QR no autoriza; aprobación en tablet; flujos usados en el piloto revisados con cada clínica y su DPD ([COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md)) | D-018, Q-24 |
+| R-18 | **Técnico:** la purga por destrucción de la clave del caso no protege una copia de seguridad hecha antes de la purga si la clave envuelta vive en la misma base de datos (hallazgo del prototipo, hito 3) | Alta si no se corrige | Alto | Destruir de forma irreversible la clave específica de cada caso, guardada fuera de las copias de la base de datos (un KMS por sí solo no basta si conserva la clave que la desenvuelve), o reconocer que los datos son recuperables hasta que caduquen las copias, con un plazo corto documentado en la EIPD; decidir en la revisión de seguridad ([ADR 0002](adr/0002-cifrado-por-caso.md)) | — |
 | R-11 | Todo depende de una sola persona (observación, venta, configuración, soporte) | Alta | Medio | Acotar a 2 clínicas; documentar procedimientos | Q-13 |
 | R-12 | **Documental:** los documentos de referencia (MVP EE. UU., Fase 1 España) siguen con textos y cifras superadas y pueden reutilizarse por error en material para clínicas | Media | Medio | `docs/` es la referencia de trabajo; lo que no está confirmado queda abierto ([README §5](README.md#5-estrategia-de-resolución-de-conflictos)); cada diferencia queda como `C-##` | C-01 a C-14 |
-| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir | — |
+| R-13 | **Documental:** el repositorio es público y contiene estrategia, precios y riesgos | Alta mientras siga público | Medio | Mauricio ha decidido mantener el repositorio público por ahora (19-dic: "no lo pasaré a privado por ahora"). No hay plan ni fecha para cambiar la visibilidad. Mientras sea público, no se publican datos personales, secretos ni contenido que Mauricio no quiera hacer público; ante la duda, se le pregunta antes de subir. Desde el 19-dic también contiene el código del prototipo ([D-027](DECISION_LOG.md#d-027)): escaneo de secretos obligatorio; cerrarlo más adelante no retira las copias hechas mientras fue público | — |
 | R-14 | **Documental:** existe una copia de `docs/` en los archivos del proyecto además del repositorio y pueden divergir | Media | Bajo | El repositorio es la versión de trabajo; la copia del proyecto solo se usa para compartir y se sobrescribe desde el repositorio | — |
 
 ## 4. Bloqueos actuales
@@ -105,9 +109,9 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 2. Elegir las 2 clínicas de la fase 0 y pedir la conversación con la supervisora y con gerencia.
 3. Preparar la hoja anónima de observación de la fase 0 (documento, sin código).
 4. Marco técnico de España como documentación y opciones comparadas, sin elegir arquitectura ni proveedores ([D-022](DECISION_LOG.md#d-022)).
-5. Confirmar o corregir las opciones provisionales Q-01 y Q-07 a Q-26.
+5. Confirmar o corregir las opciones provisionales Q-01 y Q-07 a Q-29. Q-28 está cerrada por D-030.
 6. Revisar con cada clínica y su DPD, antes de usar datos reales, los flujos de incorporación que se usen en el piloto (E2 y la parte de E4 que hace Admisión). E1 y E3 quedan como investigación futura.
-7. No se escribe código del alcance completo hasta terminar las dos semanas de observación ([D-020](DECISION_LOG.md#d-020)).
+7. Prototipo con datos inventados según [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), partiendo de las observaciones clínicas de Mauricio ([D-020](DECISION_LOG.md#d-020) modificada); los hitos A y B esperan a sus respuestas.
 
 ## Historial de este documento
 
@@ -118,3 +122,7 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | 2026-12-19 | 0.3 | R-13: repositorio público por decisión de Mauricio, sin plan ni fecha para cambiarlo. |
 | 2026-12-19 | 0.4 | Q-02 a Q-06 cerradas por decisiones de Mauricio; ya no hay preguntas bloqueantes. Nuevas Q-19 a Q-21 y R-15, R-16. C-04, C-05 y C-08 cerradas; C-01 parcialmente resuelta; C-12 pendiente de la condición del DPD. Bloqueos y próximos pasos actualizados. |
 | 2026-12-19 | 0.5 | Nuevas Q-22 a Q-26 y R-17 por los escenarios de incorporación de acompañantes. |
+| 2026-12-19 | 0.6 | R-13 incluye el código del prototipo (D-027). Próximo paso 7 actualizado por D-020 modificada. |
+| 2026-12-20 | 0.7 | Nuevo R-18: la purga criptográfica no cubre copias de seguridad si la clave vive en la misma base de datos. |
+| 2026-12-20 | 0.8 | Nuevas Q-27 (audio, foto y vídeo), Q-28 (datos de la ficha de ingreso e integración con el sistema de la clínica, choca con D-001) y Q-29 (quién envía cada estado). Q-07 remite a D-006. |
+| 2026-12-22 | 0.9 | Q-28 cerrada por D-030: el piloto va sin EMR. |

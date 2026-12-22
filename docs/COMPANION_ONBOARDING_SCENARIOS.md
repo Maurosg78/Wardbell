@@ -2,7 +2,7 @@
 
 Versión 0.1 · 2026-12-19 · Estado: **Escenarios por investigar** · Fuente principal de: los escenarios de cómo un acompañante llega a recibir actualizaciones y quién lo autoriza.
 
-**Qué es y qué no es este documento.** Recoge escenarios para investigar con las clínicas y sus DPD. **No** son decisiones de producto, **no** cambian el alcance del piloto ([MVP_SCOPE.md](MVP_SCOPE.md)) y **no** implican código. El estado de cualquier decisión citada vive en [DECISION_LOG.md](DECISION_LOG.md); las hipótesis, en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md); las preguntas, en [RISKS_AND_OPEN_QUESTIONS.md](RISKS_AND_OPEN_QUESTIONS.md). Los mecanismos técnicos (token de reclamación, acceso revocable, dispositivos) se describen en el marco técnico de España, `TECHNICAL_FRAMEWORK_ES.md` §6, todavía en borrador y sin subir al repositorio (por eso se cita sin enlace); aquí no se repiten ni se contradicen.
+**Qué es y qué no es este documento.** Recoge escenarios para investigar con las clínicas y sus DPD. **No** son decisiones de producto, **no** cambian el alcance del piloto ([MVP_SCOPE.md](MVP_SCOPE.md)) y **no** implican código. El estado de cualquier decisión citada vive en [DECISION_LOG.md](DECISION_LOG.md); las hipótesis, en [ASSUMPTIONS_AND_VALIDATION.md](ASSUMPTIONS_AND_VALIDATION.md); las preguntas, en [RISKS_AND_OPEN_QUESTIONS.md](RISKS_AND_OPEN_QUESTIONS.md). Los mecanismos técnicos (token de reclamación, acceso revocable, dispositivos) se describen en el marco técnico de España, [TECHNICAL_FRAMEWORK_ES.md §6](TECHNICAL_FRAMEWORK_ES.md#6-token-qr-de-un-solo-uso-y-acceso-del-acompañante), todavía como propuesta; aquí no se repiten ni se contradicen.
 
 ## 1. Reglas que ningún escenario puede saltarse
 

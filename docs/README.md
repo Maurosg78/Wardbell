@@ -2,7 +2,7 @@
 
 Versión 0.2 · 2026-12-18 · Borrador pendiente de revisión por Mauricio
 
-Esta carpeta marca los límites de la cancha y las reglas del juego antes de jugar. Mientras no esté revisada, **no se escribe código, no se instalan dependencias y no se elige arquitectura técnica**.
+Esta carpeta marca los límites de la cancha y las reglas del juego. Desde el 19-dic-2026 Mauricio autoriza construir un **prototipo con datos inventados** según [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) ([D-020](DECISION_LOG.md#d-020), [D-028](DECISION_LOG.md#d-028)); dar la base por revisada sigue pendiente ([D-021](DECISION_LOG.md#d-021)). La arquitectura de despliegue y los proveedores siguen sin elegir ([D-022](DECISION_LOG.md#d-022)).
 
 ## 1. Qué problema resuelve WardBell y para quién (resumen)
 
@@ -30,6 +30,8 @@ Cada tema tiene **una sola fuente principal**. Los demás documentos enlazan a e
 | [PILOT_PLAN.md](PILOT_PLAN.md) | Clínicas objetivo, línea base, métricas, medición, criterios de éxito y condiciones de pausa | Hipótesis de fondo (→ ASSUMPTIONS) |
 | [RISKS_AND_OPEN_QUESTIONS.md](RISKS_AND_OPEN_QUESTIONS.md) | Riesgos, contradicciones detectadas, preguntas abiertas priorizadas, bloqueos y próximos pasos | — |
 | [TECHNICAL_FRAMEWORK_ES.md](TECHNICAL_FRAMEWORK_ES.md) | Requisitos técnicos, opciones comparadas de arquitectura y proveedores, modelo de datos, retención y purga, credenciales del acompañante y pruebas de abuso del piloto de Valencia. **Todo como propuesta** ([D-022](DECISION_LOG.md#d-022)) | Estado de las decisiones (→ DECISION_LOG), alcance funcional (→ MVP_SCOPE) |
+| [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) | Estrategia de escritura de código, orden de construcción, estándares de ingeniería obligatorios y límites del prototipo ([D-028](DECISION_LOG.md#d-028)) | Alcance (→ MVP_SCOPE), opciones de arquitectura (→ TECHNICAL_FRAMEWORK_ES) |
+| [research/](research/) | Notas de investigación con referencias y límites de la evidencia (no son decisiones) | Decisiones (→ DECISION_LOG) |
 | [COMPANION_ONBOARDING_SCENARIOS.md](COMPANION_ONBOARDING_SCENARIOS.md) | Escenarios por investigar de incorporación y autorización de acompañantes (no son decisiones ni alcance) | Decisiones, hipótesis y preguntas (→ DECISION_LOG, ASSUMPTIONS, RISKS) |
 | [CHANGELOG.md](CHANGELOG.md) | Historial común de cambios de toda la carpeta | — |
 
