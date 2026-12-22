@@ -170,7 +170,7 @@ describe('static pages', () => {
   it('has no inline script, inline handler or third-party origin', () => {
     // eslint-disable-next-line security/detect-non-literal-fs-filename
     const html = readFileSync(new URL('../web/staff/index.html', import.meta.url), 'utf8');
-    for (const m of html.matchAll(/<script\b[^>]*>/g)) expect(m[0]).toContain('src="/staff/');
+    for (const m of html.matchAll(/<script\b[^>]*>/gi)) expect(m[0]).toContain('src="/staff/');
     expect(html).not.toMatch(/\son[a-z]+\s*=/i);
     expect(html).not.toMatch(/https?:\/\//i);
     // eslint-disable-next-line security/detect-non-literal-fs-filename
