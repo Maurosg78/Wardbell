@@ -140,6 +140,25 @@ describe('staff enrolment and session (hito A, provisional)', () => {
     await db.query('UPDATE staff_user SET active = false WHERE id = $1', [ids.desk]);
     expect(await staffSvc.resolve(third)).toBeNull();
     await db.query('UPDATE staff_user SET active = true WHERE id = $1', [ids.desk]);
+    // Reactivating the account does not bring the old cookie back.
+    expect(await staffSvc.resolve(third)).toBeNull();
+  });
+
+  it('deactivation revokes sessions and codes even if nobody resolves them in between', async () => {
+    const person = await addStaff('admission', 'Baja Prueba');
+    const token = await sessionFor(person);
+    const pending = await staffSvc.issueEnrollment(clinicId, ids.admin, person);
+    await db.query('UPDATE staff_user SET active = false WHERE id = $1', [person]);
+    await db.query('UPDATE staff_user SET active = true WHERE id = $1', [person]);
+    expect(await staffSvc.resolve(token)).toBeNull();
+    await expectDomain(staffSvc.enroll(pending.code), 'forbidden');
+    const live = await db.query(
+      'SELECT 1 FROM staff_session WHERE staff_id = $1 AND revoked_at IS NULL',
+      [person],
+    );
+    expect(live.rowCount).toBe(0);
+    // A fresh code after the reactivation works normally.
+    expect(await staffSvc.resolve(await sessionFor(person))).not.toBeNull();
   });
 
   it('keeps exactly one live session per person under concurrent issues and enrolments', async () => {

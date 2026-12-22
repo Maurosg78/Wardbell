@@ -162,17 +162,23 @@ export class StaffSessionService {
         staff_id: string;
         clinic_id: string;
         role: StaffRole;
+        active: boolean;
         last_seen_at: Date;
         expires_at: Date;
       }>(
-        `SELECT ss.id, ss.staff_id, s.clinic_id, s.role, ss.last_seen_at, ss.expires_at
+        `SELECT ss.id, ss.staff_id, s.clinic_id, s.role, s.active, ss.last_seen_at, ss.expires_at
            FROM staff_session ss JOIN staff_user s ON s.id = ss.staff_id
-          WHERE ss.token_hash = $1 AND ss.revoked_at IS NULL AND s.active
+          WHERE ss.token_hash = $1 AND ss.revoked_at IS NULL
             FOR UPDATE OF ss`,
         [hashToken(token)],
       );
       const row = r.rows[0];
       if (!row) return null;
+      if (!row.active) {
+        // Belt and braces: the database trigger already revokes on deactivation.
+        await tx.query('UPDATE staff_session SET revoked_at = $2 WHERE id = $1', [row.id, now]);
+        return null;
+      }
       const idleEnd = row.last_seen_at.getTime() + STAFF_SESSION_POLICY.idleMinutes * 60_000;
       if (row.expires_at <= now || idleEnd <= now.getTime()) {
         await tx.query('UPDATE staff_session SET revoked_at = $2 WHERE id = $1', [row.id, now]);
