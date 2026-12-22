@@ -46,6 +46,7 @@ const DOMAIN_STATUS: Readonly<Record<DomainError['code'], number>> = {
   no_authorization: 409,
   unauthenticated: 401,
   undo_window_closed: 409,
+  busy: 503,
 };
 
 /** Session cookie: never readable by scripts, never sent cross-site, HTTPS only. */
@@ -99,6 +100,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.setErrorHandler((err: FastifyError | Error, req, reply) => {
     if (err instanceof DomainError) {
+      if (err.code === 'busy') void reply.header('retry-after', '5');
       void reply.status(DOMAIN_STATUS[err.code]).send({ error: err.code });
       return;
     }

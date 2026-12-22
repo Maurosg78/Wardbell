@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { DomainError } from '../src/domain-errors.js';
 import { AuditLog } from '../src/audit/audit.js';
 import { LocalKeyService } from '../src/crypto/key-service.js';
 import { buildApp } from '../src/http/app.js';
@@ -83,13 +84,93 @@ describe('sign-in abuse (the costly hash is protected)', () => {
   });
 });
 
-describe('concurrency cap', () => {
-  it('many simultaneous hashes all finish correctly', async () => {
+describe('scrypt limiter: bounded concurrency and bounded queue', () => {
+  it('never runs more than max at once, never queues more than maxQueue, refuses the rest', async () => {
     const real = await vi.importActual<typeof import('../src/staff/password.js')>(
       '../src/staff/password.js',
     );
-    const hashes = await Promise.all(Array.from({ length: 10 }, () => real.hashPassword(PW)));
-    expect(new Set(hashes).size).toBe(10);
-    expect(await real.verifyPassword(PW, hashes[0]!)).toBe(true);
+    const MAX = 4;
+    const QUEUE = 32;
+    const limiter = new real.ScryptLimiter(MAX, QUEUE);
+    let active = 0;
+    let peak = 0;
+    const gates: (() => void)[] = [];
+    const task = () =>
+      limiter.run(async () => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise<void>((open) => gates.push(open));
+        active -= 1;
+        return 'done';
+      });
+    const total = MAX + QUEUE + 14;
+    const results = Array.from({ length: total }, () =>
+      task().then(
+        (v) => v,
+        (e: unknown) => (e instanceof DomainError ? e.code : 'other'),
+      ),
+    );
+    // Let the first wave start, then release tasks one wave at a time until all are done.
+    await new Promise((r) => setTimeout(r, 20));
+    expect(active).toBe(MAX);
+    for (let guard = 0; guard < 200 && gates.length > 0; guard++) {
+      gates.splice(0).forEach((open) => {
+        open();
+      });
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    const out = await Promise.all(results);
+    expect(peak).toBe(MAX);
+    expect(out.filter((x) => x === 'done')).toHaveLength(MAX + QUEUE);
+    expect(out.filter((x) => x === 'busy')).toHaveLength(14);
+    // After the burst the limiter accepts work again.
+    const again = task();
+    await new Promise((r) => setTimeout(r, 5));
+    gates.splice(0).forEach((open) => {
+      open();
+    });
+    expect(await again).toBe('done');
+  });
+
+  it('http: excess work gets 503 with Retry-After, counts as no failed login', async () => {
+    const real = await vi.importActual<typeof import('../src/staff/password.js')>(
+      '../src/staff/password.js',
+    );
+    const open = await buildApp({
+      db,
+      companion: new CompanionService(db, new LocalKeyService(testKey())),
+      staff: svc,
+      logLevel: 'silent',
+      rateLimitPerMinute: 10_000,
+      claimRateLimitPerMinute: 10_000,
+    });
+    const created = await svc.createUser(clinicId, adminId, 'Persona Carga', 'nurse');
+    const { code } = await svc.issueEnrollment(clinicId, adminId, created.staffId);
+    await svc.activate(code, 'carga.uno', PW);
+    real.setScryptLimits(1, 0);
+    try {
+      const calls = await Promise.all(
+        Array.from({ length: 6 }, () =>
+          open.inject({
+            method: 'POST',
+            url: '/api/staff/login',
+            payload: { username: 'carga.uno', password: 'mala contraseña larga' },
+          }),
+        ),
+      );
+      const busy = calls.filter((r) => r.statusCode === 503);
+      expect(busy.length).toBeGreaterThan(0);
+      expect(busy[0]!.headers['retry-after']).toBe('5');
+      expect(busy[0]!.json()).toEqual({ error: 'busy' });
+      // Refused work is not a wrong password: it must not lock the account.
+      const row = await db.query<{ failed_logins: number }>(
+        'SELECT failed_logins FROM staff_user WHERE id = $1',
+        [created.staffId],
+      );
+      expect(row.rows[0]!.failed_logins).toBe(calls.length - busy.length);
+    } finally {
+      real.setScryptLimits(4, 32);
+      await open.close();
+    }
   });
 });
