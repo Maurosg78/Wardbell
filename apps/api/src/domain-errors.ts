@@ -7,6 +7,7 @@ export class DomainError extends Error {
       | 'invalid_input'
       | 'conflict'
       | 'no_authorization'
+      | 'unauthenticated'
       | 'undo_window_closed',
     message?: string,
   ) {

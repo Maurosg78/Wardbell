@@ -94,7 +94,11 @@ export class CaseService {
     return this.#d.keys.unwrapCaseKey(clinicId, caseId, row.key_version, row.wrapped_key);
   }
 
-  async createCase(raw: CreateCaseInput): Promise<{ caseId: string; publicCode: string }> {
+  async createCase(raw: CreateCaseInput): Promise<{
+    caseId: string;
+    publicCode: string;
+    contacts: { contactId: string; role: 'primary' | 'secondary' }[];
+  }> {
     const input = parse(CreateCaseInput, raw);
     return withTransaction(this.#d.db, async (tx) => {
       await this.#assertStaff(tx, input.clinicId, input.staffId);
@@ -119,18 +123,24 @@ export class CaseService {
       );
       // F-01: nothing is sent and no QR exists without a recorded authorisation.
       await tx.query(
-        `INSERT INTO patient_authorization (case_id, granted_by_enc, text_version) VALUES ($1, $2, $3)`,
+        `INSERT INTO patient_authorization (case_id, granted_by_enc, text_version, granted_at) VALUES ($1, $2, $3, $4)`,
         [
           caseId,
           encryptField(dataKey, caseId, 'granted_by', input.authorization.grantedBy),
           input.authorization.textVersion,
+          this.#now(),
         ],
       );
+      const contacts: { contactId: string; role: 'primary' | 'secondary' }[] = [];
       for (const c of input.contacts) {
-        await tx.query(
-          `INSERT INTO contact (case_id, role, phone_enc, language) VALUES ($1, $2, $3, $4)`,
+        const ins = await tx.query<{ id: string }>(
+          `INSERT INTO contact (case_id, role, phone_enc, language) VALUES ($1, $2, $3, $4)
+           RETURNING id`,
           [caseId, c.role, encryptField(dataKey, caseId, 'phone', c.phone), c.language],
         );
+        const contactId = ins.rows[0]?.id;
+        if (!contactId) throw new Error('contact insert returned no id');
+        contacts.push({ contactId, role: c.role });
       }
       const base = { clinicId: input.clinicId, actorId: input.staffId, caseId };
       await this.#d.audit.record(tx, { ...base, type: 'case.created' });
@@ -140,7 +150,7 @@ export class CaseService {
         type: 'contact.added',
         details: { count: input.contacts.length },
       });
-      return { caseId, publicCode };
+      return { caseId, publicCode, contacts };
     });
   }
 

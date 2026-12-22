@@ -1,15 +1,23 @@
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import type { CaseService } from '../cases/case-service.js';
 import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
 import type { Db } from '../db/pool.js';
 import { DomainError } from '../domain-errors.js';
+import type {
+  StaffContext,
+  StaffRole,
+  StaffSessionService,
+} from '../staff/staff-session-service.js';
 import { registerSecurityHeaders } from './security-headers.js';
 
 export type AppDeps = {
   db: Db;
   companion?: CompanionService;
   claims?: ClaimService;
+  cases?: CaseService;
+  staff?: StaffSessionService;
   logLevel?: string;
   /** Requests per minute per client address (ASVS V2.4 anti-automation; abuse scenario A7). */
   rateLimitPerMinute?: number;
@@ -18,6 +26,11 @@ export type AppDeps = {
 };
 
 export const SESSION_COOKIE = 'wb_session';
+export const STAFF_COOKIE = 'wb_staff';
+
+/** Roles that may create a case (D-030) and approve a companion's phone (PROVISIONAL). */
+const CASE_CREATORS: readonly StaffRole[] = ['admission', 'clinic_admin'];
+const CLAIM_APPROVERS: readonly StaffRole[] = ['admission', 'desk', 'clinic_admin'];
 
 const DOMAIN_STATUS: Readonly<Record<DomainError['code'], number>> = {
   not_found: 404,
@@ -25,12 +38,19 @@ const DOMAIN_STATUS: Readonly<Record<DomainError['code'], number>> = {
   invalid_input: 400,
   conflict: 409,
   no_authorization: 409,
+  unauthenticated: 401,
   undo_window_closed: 409,
 };
 
 /** Session cookie: never readable by scripts, never sent cross-site, HTTPS only. */
 export function sessionCookie(token: string): string {
   return `${SESSION_COOKIE}=${token}; Path=/api; HttpOnly; Secure; SameSite=Strict`;
+}
+
+/** Staff cookie: its own name and path, so the companion routes never see it. */
+export function staffCookie(token: string, clear = false): string {
+  const base = `${STAFF_COOKIE}=${clear ? '' : token}; Path=/api/staff; HttpOnly; Secure; SameSite=Strict`;
+  return clear ? `${base}; Max-Age=0` : base;
 }
 
 /** Minimal cookie reader; avoids a dependency for one header. */
@@ -134,6 +154,84 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         return reply.status(result.status === 'closed' ? 410 : 202).send(result);
       },
     );
+  }
+
+  const staff = deps.staff;
+  if (staff) {
+    const strictStaff = {
+      config: { rateLimit: { max: deps.claimRateLimitPerMinute ?? 10, timeWindow: '1 minute' } },
+    };
+    const requireStaff = async (
+      cookieHeader: string | undefined,
+      roles: readonly StaffRole[],
+    ): Promise<StaffContext> => {
+      const ctx = await staff.resolve(readCookie(cookieHeader, STAFF_COOKIE));
+      if (!ctx) throw new DomainError('unauthenticated');
+      if (!roles.includes(ctx.role)) throw new DomainError('forbidden');
+      return ctx;
+    };
+
+    app.post<{ Body: { code?: unknown } }>('/api/staff/enroll', strictStaff, async (req, reply) => {
+      const { sessionToken } = await staff.enroll(req.body.code);
+      return reply.header('set-cookie', staffCookie(sessionToken)).send({ status: 'ok' });
+    });
+
+    // Provisioning (PROVISIONAL): a clinic administrator issues a one-use code for a
+    // person of their own clinic and hands it over in person. Shown once.
+    app.post<{ Body: { staffId?: unknown } }>(
+      '/api/staff/enrollments',
+      strictStaff,
+      async (req, reply) => {
+        const ctx = await requireStaff(req.headers.cookie, ['clinic_admin']);
+        if (typeof req.body.staffId !== 'string') throw new DomainError('invalid_input');
+        const issued = await staff.issueEnrollment(ctx.clinicId, ctx.staffId, req.body.staffId);
+        return reply.status(201).send(issued);
+      },
+    );
+
+    app.post('/api/staff/logout', async (req, reply) => {
+      await staff.logout(readCookie(req.headers.cookie, STAFF_COOKIE));
+      return reply.header('set-cookie', staffCookie('', true)).send({ status: 'ok' });
+    });
+
+    const cases = deps.cases;
+    if (cases) {
+      // D-030: whoever is in Admission creates the case. The clinic and the
+      // person always come from the session, never from the body.
+      app.post<{ Body: Record<string, unknown> }>('/api/staff/cases', async (req, reply) => {
+        const ctx = await requireStaff(req.headers.cookie, CASE_CREATORS);
+        const created = await cases.createCase({
+          ...(req.body as object),
+          clinicId: ctx.clinicId,
+          staffId: ctx.staffId,
+        } as never);
+        return reply.status(201).send(created);
+      });
+    }
+
+    if (claims) {
+      app.post<{ Params: { contactId: string } }>(
+        '/api/staff/contacts/:contactId/claim-qr',
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, CLAIM_APPROVERS);
+          return reply.send(await claims.issueQr(ctx.clinicId, ctx.staffId, req.params.contactId));
+        },
+      );
+
+      app.post<{ Body: { claimTokenId?: unknown; shortCode?: unknown } }>(
+        '/api/staff/claims/approve',
+        strictStaff,
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, CLAIM_APPROVERS);
+          const { claimTokenId, shortCode } = req.body;
+          if (typeof claimTokenId !== 'string' || typeof shortCode !== 'string') {
+            throw new DomainError('invalid_input');
+          }
+          await claims.approve(ctx.clinicId, ctx.staffId, claimTokenId, shortCode);
+          return reply.send({ status: 'approved' });
+        },
+      );
+    }
   }
 
   return app;

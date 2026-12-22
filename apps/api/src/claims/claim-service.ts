@@ -96,7 +96,7 @@ export class ClaimService {
     clinicId: string,
     staffId: string,
     contactId: string,
-  ): Promise<{ token: string; expiresAt: Date }> {
+  ): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
     return withTransaction(this.#d.db, (tx) => this.#issue(tx, clinicId, staffId, contactId, 'qr'));
   }
 
@@ -314,7 +314,7 @@ export class ClaimService {
     staffId: string,
     contactId: string,
     kind: 'qr' | 'invite',
-  ): Promise<{ token: string; expiresAt: Date }> {
+  ): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
     await this.#assertStaff(tx, clinicId, staffId);
     const r = await tx.query<{ case_id: string; authorized: boolean; state: string }>(
       `SELECT ct.case_id, c.state,
@@ -341,10 +341,13 @@ export class ClaimService {
     const token = newSecretToken();
     const minutes = kind === 'qr' ? CLAIM_POLICY.qrMinutes : CLAIM_POLICY.inviteMinutes;
     const expiresAt = new Date(this.#now().getTime() + minutes * 60_000);
-    await tx.query(
-      `INSERT INTO claim_token (case_id, contact_id, kind, token_hash, expires_at) VALUES ($1, $2, $3, $4, $5)`,
+    const ins = await tx.query<{ id: string }>(
+      `INSERT INTO claim_token (case_id, contact_id, kind, token_hash, expires_at) VALUES ($1, $2, $3, $4, $5)
+       RETURNING id`,
       [row.case_id, contactId, kind, hashToken(token), expiresAt],
     );
+    const tokenId = ins.rows[0]?.id;
+    if (!tokenId) throw new Error('claim token insert returned no id');
     await this.#d.audit.record(tx, {
       clinicId,
       actorId: staffId,
@@ -352,7 +355,7 @@ export class ClaimService {
       type: 'claim.issued',
       details: { kind },
     });
-    return { token, expiresAt };
+    return { token, tokenId, expiresAt };
   }
 
   async #liveToken(tx: Tx, token: string): Promise<TokenRow> {

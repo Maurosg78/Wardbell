@@ -1,6 +1,6 @@
 # Decision Log
 
-Versión 0.5 · 2026-12-20 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
+Versión 0.6 · 2026-12-22 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
 
 ## Cómo leer este registro
 
@@ -63,7 +63,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-027](#d-027) | El código va en este repositorio público hasta tener un MVP viable; se cerrará antes de lanzarlo | Confirmada |
 | [D-028](#d-028) | Plan de desarrollo del prototipo y estándares de ingeniería obligatorios | Confirmada |
 | [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
-| [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción | Confirmada (origen de los datos pendiente, [Q-28](RISKS_AND_OPEN_QUESTIONS.md#q-28)) |
+| [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
 
 ---
 
@@ -276,7 +276,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 **El caso lo crea quien esté en Admisión, con la mínima fricción**
 - 2026-12-20 · **Confirmada** · Mauricio ("es quien esté en admisión del paciente, con muy poca fricción; la mayor parte debiéramos sacarla de la misma ficha de ingreso")
 - **Qué se fija:** quien atiende la admisión crea el caso; no hace falta un rol nuevo.
-- **Pendiente:** tomar los datos de la ficha de ingreso o de la historia clínica choca con [D-001](#d-001) (piloto sin integración). Se decide en [Q-28](RISKS_AND_OPEN_QUESTIONS.md#q-28). Opción provisional: alta manual de menos de 30 s y estudio en paralelo del sistema de cada clínica.
+- **Confirmado (2026-12-22, tarjeta de decisión, opción «Sin EMR; investigar en paralelo»):** el piloto va sin conexión al sistema de la clínica ([D-001](#d-001) se mantiene), con alta manual en Admisión de menos de 30 s. En paralelo se pregunta a las 2 clínicas qué sistema usan y qué exponen (HL7, FHIR, exportación). Integrar queda para fase 2 si es viable. Cierra [Q-28](RISKS_AND_OPEN_QUESTIONS.md#q-28).
 - **Consecuencias:** en el prototipo, el rol `admission` crea el caso.
 
 ## Historial de este documento
@@ -288,3 +288,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-19 | 0.3 | Nuevo estado "Confirmada con condición". D-011, D-018, D-019 (formato), D-020 y D-026 confirmadas; D-013 confirmada con condición (DPD de cada clínica). D-022: arquitectura y proveedores siguen como propuesta hasta la revisión legal y de seguridad. |
 | 2026-12-19 | 0.4 | D-020 modificada: el prototipo parte de las observaciones clínicas de Mauricio. D-021: autorizar el prototipo no da la base por revisada (pendiente). Nuevas D-027 (código en el repositorio público hasta el MVP viable) y D-028 (plan de desarrollo y estándares obligatorios). |
 | 2026-12-20 | 0.5 | Respuestas clínicas de Mauricio: D-006 en parte confirmada (Campana disponible de inmediato, se reinicia en una hora, aviso de capacidad); D-007 catálogo base de 8 estados; D-008 ejemplo de demora; nuevas D-029 (términos de uso) y D-030 (Admisión crea el caso). |
+| 2026-12-22 | 0.6 | D-030 confirmada también en su parte de integración: el piloto va sin EMR y D-001 se mantiene; se investiga en paralelo qué expone el sistema de cada clínica. Cierra Q-28. |

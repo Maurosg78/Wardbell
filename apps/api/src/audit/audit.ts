@@ -26,7 +26,11 @@ export type AuditEventType =
   | 'device.revoked'
   | 'status.sent'
   | 'status.undone'
-  | 'notification.sent';
+  | 'notification.sent'
+  | 'staff.enrollment_issued'
+  | 'staff.session_started'
+  | 'staff.session_ended'
+  | 'staff.session_rejected';
 
 const SHORT_CODE = /^[a-z0-9_.-]{1,40}$/;
 
