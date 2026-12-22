@@ -5,6 +5,7 @@ import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
 import type { Db } from '../db/pool.js';
 import { DomainError } from '../domain-errors.js';
+import type { ReminderService } from '../reminders/reminder-service.js';
 import type {
   StaffContext,
   StaffRole,
@@ -18,6 +19,7 @@ export type AppDeps = {
   claims?: ClaimService;
   cases?: CaseService;
   staff?: StaffSessionService;
+  reminders?: ReminderService;
   logLevel?: string;
   /** Requests per minute per client address (ASVS V2.4 anti-automation; abuse scenario A7). */
   rateLimitPerMinute?: number;
@@ -209,12 +211,38 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       });
     }
 
+    const reminders = deps.reminders;
+    if (reminders) {
+      // Hito B (#2): staff-only. Any role of the clinic; the clinic comes from the session.
+      app.get('/api/staff/reminders', async (req, reply) => {
+        const ctx = await requireStaff(req.headers.cookie, [
+          'admission',
+          'nurse',
+          'desk',
+          'clinic_admin',
+        ]);
+        return reply.send({ stale: await reminders.staleCases(ctx.clinicId) });
+      });
+    }
+
     if (claims) {
       app.post<{ Params: { contactId: string } }>(
         '/api/staff/contacts/:contactId/claim-qr',
         async (req, reply) => {
           const ctx = await requireStaff(req.headers.cookie, CLAIM_APPROVERS);
           return reply.send(await claims.issueQr(ctx.clinicId, ctx.staffId, req.params.contactId));
+        },
+      );
+
+      // Hito B (#5): a neutral test message at registration, so a wrong phone shows up
+      // while the person is still there. Returns only sent/failed; no content.
+      app.post<{ Params: { contactId: string } }>(
+        '/api/staff/contacts/:contactId/invite',
+        strictStaff,
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, CASE_CREATORS);
+          const result = await claims.sendInvite(ctx.clinicId, ctx.staffId, req.params.contactId);
+          return reply.send({ result });
         },
       );
 

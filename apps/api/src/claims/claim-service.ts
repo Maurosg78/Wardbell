@@ -101,7 +101,11 @@ export class ClaimService {
   }
 
   /** Sends a neutral invitation with a claim link to an absent contact (§6.2). */
-  async sendInvite(clinicId: string, staffId: string, contactId: string): Promise<void> {
+  async sendInvite(
+    clinicId: string,
+    staffId: string,
+    contactId: string,
+  ): Promise<'sent' | 'failed'> {
     const { token, phone, language, caseId } = await withTransaction(this.#d.db, async (tx) => {
       const issued = await this.#issue(tx, clinicId, staffId, contactId, 'invite');
       const c = await tx.query<{ case_id: string; phone_enc: Buffer; language: Language }>(
@@ -138,6 +142,7 @@ export class ClaimService {
       type: 'notification.sent',
       details: { kind: 'invite', channel: this.#d.notifier.channel, result },
     });
+    return result;
   }
 
   /**
