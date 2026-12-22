@@ -1,6 +1,5 @@
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import type { CaseService } from '../cases/case-service.js';
 import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
@@ -29,35 +28,6 @@ export type AppDeps = {
 export const SESSION_COOKIE = 'wb_session';
 export const STAFF_COOKIE = 'wb_staff';
 
-const COOKIE_CIPHER = 'aes-256-gcm';
-const COOKIE_IV_BYTES = 12;
-const COOKIE_KEY = Buffer.from(process.env.COOKIE_ENC_KEY ?? '', 'base64');
-
-function encryptCookieValue(value: string): string {
-  if (COOKIE_KEY.length !== 32) throw new Error('COOKIE_ENC_KEY must be a base64-encoded 32-byte key');
-  const iv = randomBytes(COOKIE_IV_BYTES);
-  const cipher = createCipheriv(COOKIE_CIPHER, COOKIE_KEY, iv);
-  const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return Buffer.concat([iv, tag, ciphertext]).toString('base64url');
-}
-
-function decryptCookieValue(value: string): string | undefined {
-  try {
-    if (COOKIE_KEY.length !== 32) throw new Error('COOKIE_ENC_KEY must be a base64-encoded 32-byte key');
-    const raw = Buffer.from(value, 'base64url');
-    if (raw.length <= COOKIE_IV_BYTES + 16) return undefined;
-    const iv = raw.subarray(0, COOKIE_IV_BYTES);
-    const tag = raw.subarray(COOKIE_IV_BYTES, COOKIE_IV_BYTES + 16);
-    const ciphertext = raw.subarray(COOKIE_IV_BYTES + 16);
-    const decipher = createDecipheriv(COOKIE_CIPHER, COOKIE_KEY, iv);
-    decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
-  } catch {
-    return undefined;
-  }
-}
-
 /** Roles that may create a case (D-030) and approve a companion's phone (PROVISIONAL). */
 const CASE_CREATORS: readonly StaffRole[] = ['admission', 'clinic_admin'];
 const CLAIM_APPROVERS: readonly StaffRole[] = ['admission', 'desk', 'clinic_admin'];
@@ -74,8 +44,7 @@ const DOMAIN_STATUS: Readonly<Record<DomainError['code'], number>> = {
 
 /** Session cookie: never readable by scripts, never sent cross-site, HTTPS only. */
 export function sessionCookie(token: string): string {
-  const encrypted = encryptCookieValue(token);
-  return `${SESSION_COOKIE}=${encrypted}; Path=/api; HttpOnly; Secure; SameSite=Strict`;
+  return `${SESSION_COOKIE}=${token}; Path=/api; HttpOnly; Secure; SameSite=Strict`;
 }
 
 /** Staff cookie: its own name and path, so the companion routes never see it. */
@@ -89,11 +58,7 @@ export function readCookie(header: string | undefined, name: string): string | u
   if (!header) return undefined;
   for (const part of header.split(';')) {
     const eq = part.indexOf('=');
-    if (eq > 0 && part.slice(0, eq).trim() === name) {
-      const raw = part.slice(eq + 1).trim();
-      if (name === SESSION_COOKIE) return decryptCookieValue(raw);
-      return raw;
-    }
+    if (eq > 0 && part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim();
   }
   return undefined;
 }
