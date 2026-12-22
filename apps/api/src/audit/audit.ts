@@ -27,6 +27,8 @@ export type AuditEventType =
   | 'status.sent'
   | 'status.undone'
   | 'notification.sent'
+  | 'bell.requested'
+  | 'bell.answered'
   | 'staff.enrollment_issued'
   | 'staff.session_started'
   | 'staff.session_ended'

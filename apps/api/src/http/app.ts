@@ -1,5 +1,6 @@
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import type { BellService } from '../bell/bell-service.js';
 import type { CaseService } from '../cases/case-service.js';
 import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
@@ -20,6 +21,7 @@ export type AppDeps = {
   cases?: CaseService;
   staff?: StaffSessionService;
   reminders?: ReminderService;
+  bell?: BellService;
   logLevel?: string;
   /** Requests per minute per client address (ASVS V2.4 anti-automation; abuse scenario A7). */
   rateLimitPerMinute?: number;
@@ -124,8 +126,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       if (!ctx) return reply.status(401).send({ error: 'no_access' });
       const q = req.query.lang;
       const lang = q === 'es' || q === 'en' ? q : ctx.language;
-      return reply.send(await companion.timeline(ctx, lang));
+      const timeline = await companion.timeline(ctx, lang);
+      return reply.send(
+        deps.bell ? { ...timeline, bell: await deps.bell.stateFor(ctx) } : timeline,
+      );
     });
+
+    // F-08. POST: ringing changes state, so a preview bot or a GET can never ring (RT-04).
+    if (deps.bell) {
+      const bell = deps.bell;
+      app.post('/api/companion/bell', async (req, reply) => {
+        const ctx = await companion.resolveSession(readCookie(req.headers.cookie, SESSION_COOKIE));
+        if (!ctx) return reply.status(401).send({ error: 'no_access' });
+        return reply.status(201).send(await bell.ring(ctx));
+      });
+    }
   }
 
   const claims = deps.claims;
@@ -209,6 +224,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         } as never);
         return reply.status(201).send(created);
       });
+    }
+
+    const bell = deps.bell;
+    if (bell) {
+      // Read-only list for any staff role; the clinic comes from the session.
+      app.get('/api/staff/bell', async (req, reply) => {
+        const ctx = await requireStaff(req.headers.cookie, [
+          'admission',
+          'nurse',
+          'desk',
+          'clinic_admin',
+        ]);
+        return reply.send({ pending: await bell.pending(ctx.clinicId) });
+      });
+      // Only nurses (and the clinic admin) answer; the front desk cannot close a request (D-005).
+      app.post<{ Params: { bellId: string }; Body: { statusEventId?: unknown } }>(
+        '/api/staff/bell/:bellId/answer',
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, ['nurse', 'clinic_admin']);
+          const { statusEventId } = req.body;
+          if (typeof statusEventId !== 'string') throw new DomainError('invalid_input');
+          await bell.answer(ctx.clinicId, ctx.staffId, req.params.bellId, statusEventId);
+          return reply.send({ status: 'answered' });
+        },
+      );
     }
 
     const reminders = deps.reminders;
