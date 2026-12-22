@@ -8,6 +8,14 @@ updates:
     groups:
       dev-tooling:
         dependency-type: development
+    ignore:
+      # typescript-eslint 8.x declares peer typescript <6.1, so a major bump breaks `npm ci`.
+      # Reconsider when typescript-eslint supports TypeScript 7 (ADR 0001).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # The runtime is Node 22 LTS; type definitions must stay on the 22 line.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
