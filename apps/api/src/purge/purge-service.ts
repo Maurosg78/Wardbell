@@ -56,6 +56,14 @@ export class PurgeService {
     return withTransaction(this.#db, async (tx) => {
       await this.#assertStaff(tx, clinicId, staffId);
       const now = this.#now();
+      // Hito B / D-005: a Bell request stays visible until a nurse answers it with a
+      // catalogue status, and a closed case cannot receive statuses. So the case is
+      // not discharged while one is pending. PROVISIONAL rule, to confirm with clinics.
+      const pending = await tx.query(
+        'SELECT 1 FROM bell_request WHERE case_id = $1 AND answered_at IS NULL',
+        [caseId],
+      );
+      if (pending.rowCount !== 0) throw new DomainError('conflict', 'bell pending');
       const r = await tx.query<{ access_expires_at: Date }>(
         `UPDATE patient_case c
             SET state = 'discharged', discharged_at = $3,

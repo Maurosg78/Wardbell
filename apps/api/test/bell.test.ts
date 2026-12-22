@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuditLog } from '../src/audit/audit.js';
 import { BellService, BELL_POLICY } from '../src/bell/bell-service.js';
+import { PurgeService } from '../src/purge/purge-service.js';
 import { CaseService } from '../src/cases/case-service.js';
 import { CompanionService, type CompanionContext } from '../src/companion/companion-service.js';
 import { LocalKeyService } from '../src/crypto/key-service.js';
@@ -253,5 +254,37 @@ describe('Campana (F-08, D-005, D-006)', () => {
       payload: { statusEventId: nurseEvent.eventId },
     });
     expect(ok.statusCode).toBe(200);
+  });
+
+  it('keeps a pending request visible and blocks the discharge until a nurse answers it', async () => {
+    const c = await makeCase();
+    await bell.ring(c.ctxs[0]!);
+    const purge = new PurgeService(db, keys, audit, now);
+    await expect(purge.discharge(clinicId, nurse, c.caseId)).rejects.toSatisfy(
+      (e) => e instanceof DomainError && e.code === 'conflict',
+    );
+    // Even if the case were closed by another path, the list does not hide it.
+    await db.query(
+      `UPDATE patient_case SET state='discharged', discharged_at=$2, access_expires_at=$3 WHERE id=$1`,
+      [c.caseId, clock, new Date(clock.getTime() + 4 * 3_600_000)],
+    );
+    expect((await bell.pending(clinicId)).some((x) => x.caseId === c.caseId)).toBe(true);
+    expect((await bell.stateFor(c.ctxs[0]!)).state).toBe('pending');
+  });
+
+  it('reopens the request when the status that answered it is undone', async () => {
+    const c = await makeCase();
+    await bell.ring(c.ctxs[0]!);
+    minutes(1);
+    const p = (await bell.pending(clinicId)).find((x) => x.caseId === c.caseId)!;
+    const { eventId } = await send(c.caseId);
+    await bell.answer(clinicId, nurse, p.bellId, eventId);
+    expect((await bell.stateFor(c.ctxs[0]!)).state).toBe('answered');
+    await cases.undoStatus(clinicId, nurse, eventId);
+    expect((await bell.stateFor(c.ctxs[0]!)).state).toBe('pending');
+    expect((await bell.pending(clinicId)).some((x) => x.caseId === c.caseId)).toBe(true);
+    // A new, real answer closes it again.
+    await bell.answer(clinicId, nurse, p.bellId, (await send(c.caseId)).eventId);
+    expect((await bell.stateFor(c.ctxs[0]!)).state).toBe('answered');
   });
 });

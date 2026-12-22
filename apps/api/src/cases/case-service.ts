@@ -274,6 +274,23 @@ export class CaseService {
         caseId: row.case_id,
         type: 'status.undone',
       });
+      // Hito B / D-005: if this status had answered a Bell request, the answer no
+      // longer exists for the companion, so the request is open again.
+      const reopened = await tx.query(
+        `UPDATE bell_request b SET answered_at = NULL, answered_by = NULL, answer_event_id = NULL
+          WHERE b.answer_event_id = $1
+            AND NOT EXISTS (SELECT 1 FROM bell_request o
+                             WHERE o.case_id = b.case_id AND o.answered_at IS NULL)`,
+        [eventId],
+      );
+      if (reopened.rowCount === 1) {
+        await this.#d.audit.record(tx, {
+          clinicId,
+          actorId: staffId,
+          caseId: row.case_id,
+          type: 'bell.reopened',
+        });
+      }
     });
   }
 

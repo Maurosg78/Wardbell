@@ -128,7 +128,7 @@ export class BellService {
       `SELECT b.id, b.case_id, c.public_code, b.requested_at
          FROM bell_request b
          JOIN patient_case c ON c.id = b.case_id
-        WHERE c.clinic_id = $1 AND b.answered_at IS NULL AND c.state = 'open'
+        WHERE c.clinic_id = $1 AND b.answered_at IS NULL
         ORDER BY b.requested_at`,
       [clinicId],
     );
