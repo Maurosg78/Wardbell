@@ -8,7 +8,8 @@ export class DomainError extends Error {
       | 'conflict'
       | 'no_authorization'
       | 'unauthenticated'
-      | 'undo_window_closed',
+      | 'undo_window_closed'
+      | 'busy',
     message?: string,
   ) {
     super(message ?? code);

@@ -226,12 +226,16 @@ describe('staff enrolment and session (hito A, provisional)', () => {
     const types = await db.query<{ event_type: string }>(
       `SELECT DISTINCT event_type FROM audit_event WHERE event_type LIKE 'staff.%'`,
     );
-    expect(types.rows.map((r) => r.event_type).sort()).toEqual([
-      'staff.enrollment_issued',
-      'staff.session_ended',
-      'staff.session_rejected',
-      'staff.session_started',
-    ]);
+    // The database is shared by test files that run in parallel, so other staff events
+    // (sign-in tests) may be present: check these four exist rather than that only they do.
+    expect(types.rows.map((r) => r.event_type)).toEqual(
+      expect.arrayContaining([
+        'staff.enrollment_issued',
+        'staff.session_ended',
+        'staff.session_rejected',
+        'staff.session_started',
+      ]),
+    );
   });
 });
 

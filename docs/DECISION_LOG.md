@@ -1,6 +1,6 @@
 # Decision Log
 
-Versión 0.6 · 2026-12-22 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
+Versión 0.7 · 2026-12-22 · **Fuente principal del estado de cada decisión.** Si otro documento dice algo distinto, manda este.
 
 ## Cómo leer este registro
 
@@ -64,6 +64,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-028](#d-028) | Plan de desarrollo del prototipo y estándares de ingeniería obligatorios | Confirmada |
 | [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
 | [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
+| [D-031](#d-031) | La consola es una tablet o PC compartido del puesto de enfermería, con acceso por enlace web y usuario y clave; envían estado Admisión y enfermería | Confirmada (cuentas individuales y bloqueo: Propuesta) |
 
 ---
 
@@ -279,6 +280,14 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Confirmado (2026-12-22, tarjeta de decisión, opción «Sin EMR; investigar en paralelo»):** el piloto va sin conexión al sistema de la clínica ([D-001](#d-001) se mantiene), con alta manual en Admisión de menos de 30 s. En paralelo se pregunta a las 2 clínicas qué sistema usan y qué exponen (HL7, FHIR, exportación). Integrar queda para fase 2 si es viable. Cierra [Q-28](RISKS_AND_OPEN_QUESTIONS.md#q-28).
 - **Consecuencias:** en el prototipo, el rol `admission` crea el caso.
 
+### D-031
+**Consola compartida del puesto de enfermería: enlace web con usuario y clave; envían estado Admisión y enfermería**
+- 2026-12-22 · **Confirmada** · Mauricio ("será la tablet o pantalla de pc de la estación de enfermería, por eso me gustaría más que entraran por link web y mediante user y clave, habiéndose dado de alta previamente"; sobre quién envía cada estado: "ambos")
+- **Qué se fija:** la consola es una tablet o pantalla de PC del puesto de enfermería; se entra por enlace web con usuario y clave, con las cuentas dadas de alta de antemano. Envían estados tanto Admisión como enfermería. Cierra [Q-29](RISKS_AND_OPEN_QUESTIONS.md#q-29).
+- **Propuesta, sin confirmar:** una cuenta por persona (no una del puesto), bloqueo por inactividad de 5 min, cambio rápido de usuario, bloqueo de la cuenta tras 5 fallos. Que el mostrador y el administrador no envíen estados es una inferencia provisional.
+- **Consecuencias:** [ADR 0006](adr/0006-acceso-del-personal-usuario-y-clave.md); rutas `POST /api/staff/cases/:id/statuses` y `.../undo` para Admisión y enfermería.
+- **Reabrir si:** la revisión de seguridad o el DPD exigen otro método (SSO, doble factor) o el puesto compartido no permite cuentas individuales.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -289,3 +298,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-19 | 0.4 | D-020 modificada: el prototipo parte de las observaciones clínicas de Mauricio. D-021: autorizar el prototipo no da la base por revisada (pendiente). Nuevas D-027 (código en el repositorio público hasta el MVP viable) y D-028 (plan de desarrollo y estándares obligatorios). |
 | 2026-12-20 | 0.5 | Respuestas clínicas de Mauricio: D-006 en parte confirmada (Campana disponible de inmediato, se reinicia en una hora, aviso de capacidad); D-007 catálogo base de 8 estados; D-008 ejemplo de demora; nuevas D-029 (términos de uso) y D-030 (Admisión crea el caso). |
 | 2026-12-22 | 0.6 | D-030 confirmada también en su parte de integración: el piloto va sin EMR y D-001 se mantiene; se investiga en paralelo qué expone el sistema de cada clínica. Cierra Q-28. |
+| 2026-12-22 | 0.7 | Nueva D-031: consola compartida del puesto de enfermería con acceso por usuario y clave; envían estado Admisión y enfermería (cierra Q-29). |

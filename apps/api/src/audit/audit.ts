@@ -33,7 +33,11 @@ export type AuditEventType =
   | 'staff.enrollment_issued'
   | 'staff.session_started'
   | 'staff.session_ended'
-  | 'staff.session_rejected';
+  | 'staff.session_rejected'
+  | 'staff.activated'
+  | 'staff.login_failed'
+  | 'staff.locked'
+  | 'staff.user_created';
 
 const SHORT_CODE = /^[a-z0-9_.-]{1,40}$/;
 
