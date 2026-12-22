@@ -150,8 +150,21 @@ describe('static pages', () => {
     expect(page.headers['x-frame-options']).toBe('DENY');
     expect((await get('/staff/app.js')).headers['content-type']).toContain('text/javascript');
     expect((await get('/staff/app.css')).headers['content-type']).toContain('text/css');
+    for (const f of ['lora-400', 'lora-500', 'plus-jakarta-sans']) {
+      const font = await get(`/staff/fonts/${f}.woff2`);
+      expect(font.statusCode).toBe(200);
+      expect(font.headers['content-type']).toBe('font/woff2');
+    }
+    expect((await get('/staff/fonts/other.woff2')).statusCode).toBe(404);
     expect((await get('/staff/app.js/../../etc/passwd')).statusCode).toBe(404);
     expect((await get('/staff/other.js')).statusCode).toBe(404);
+  });
+
+  it('the stylesheet loads nothing from outside', () => {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    const css = readFileSync(new URL('../web/staff/app.css', import.meta.url), 'utf8');
+    for (const m of css.matchAll(/url\(([^)]*)\)/g)) expect(m[1]).toMatch(/^'\/staff\/fonts\//);
+    expect(css).not.toMatch(/@import|https?:/);
   });
 
   it('has no inline script, inline handler or third-party origin', () => {
