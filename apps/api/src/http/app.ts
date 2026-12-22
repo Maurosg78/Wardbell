@@ -2,6 +2,7 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { BellService } from '../bell/bell-service.js';
 import type { CaseService } from '../cases/case-service.js';
+import type { ConsoleService } from '../console/console-service.js';
 import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
 import type { Db } from '../db/pool.js';
@@ -13,6 +14,7 @@ import type {
   StaffSessionService,
 } from '../staff/staff-session-service.js';
 import { registerSecurityHeaders } from './security-headers.js';
+import { registerStaffConsoleAssets } from './staff-console-assets.js';
 
 export type AppDeps = {
   db: Db;
@@ -22,6 +24,9 @@ export type AppDeps = {
   staff?: StaffSessionService;
   reminders?: ReminderService;
   bell?: BellService;
+  console?: ConsoleService;
+  /** Serve the static staff console pages at /staff (hito B web). */
+  staffConsoleAssets?: boolean;
   logLevel?: string;
   /** Requests per minute per client address (ASVS V2.4 anti-automation; abuse scenario A7). */
   rateLimitPerMinute?: number;
@@ -122,6 +127,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return reply.send({ status: 'ok' });
   });
 
+  if (deps.staffConsoleAssets) registerStaffConsoleAssets(app);
+
   const companion = deps.companion;
   if (companion) {
     // F-05. Read-only: a GET never grants, consumes or changes access (RT-04).
@@ -185,8 +192,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const requireStaff = async (
       cookieHeader: string | undefined,
       roles: readonly StaffRole[],
+      touch = true,
     ): Promise<StaffContext> => {
-      const ctx = await staff.resolve(readCookie(cookieHeader, STAFF_COOKIE));
+      const ctx = await staff.resolve(readCookie(cookieHeader, STAFF_COOKIE), touch);
       if (!ctx) throw new DomainError('unauthenticated');
       if (!roles.includes(ctx.role)) throw new DomainError('forbidden');
       return ctx;
@@ -317,6 +325,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           return reply.send({ status: 'answered' });
         },
       );
+    }
+
+    if (deps.console) {
+      const consoleSvc = deps.console;
+      // Read-only snapshot for the staff console; the clinic comes from the session.
+      // `?passive=1` is a screen refreshing itself: it does not extend the idle lock.
+      app.get<{ Querystring: { passive?: string } }>('/api/staff/console', async (req, reply) => {
+        const ctx = await requireStaff(
+          req.headers.cookie,
+          ['admission', 'nurse', 'desk', 'clinic_admin'],
+          req.query.passive !== '1',
+        );
+        return reply.send(await consoleSvc.snapshot(ctx));
+      });
     }
 
     const reminders = deps.reminders;

@@ -33,6 +33,35 @@ export default tseslint.config(
     },
   },
   {
+    // Browser scripts: plain JavaScript, no type information, browser globals.
+    files: ['apps/api/web/**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      parserOptions: { projectService: false },
+      sourceType: 'module',
+      globals: {
+        document: 'readonly',
+        fetch: 'readonly',
+        FormData: 'readonly',
+        Node: 'readonly',
+        setTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        Date: 'readonly',
+      },
+    },
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
+      'security/detect-object-injection': 'off',
+      'no-restricted-properties': [
+        'error',
+        { property: 'innerHTML', message: 'Never build HTML from data; use textContent.' },
+        { property: 'outerHTML', message: 'Never build HTML from data; use textContent.' },
+        { property: 'insertAdjacentHTML', message: 'Never build HTML from data.' },
+      ],
+    },
+  },
+  {
     files: ['eslint.config.js'],
     ...tseslint.configs.disableTypeChecked,
   },

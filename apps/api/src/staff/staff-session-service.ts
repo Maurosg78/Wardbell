@@ -161,8 +161,9 @@ export class StaffSessionService {
   /**
    * Resolves a token to a staff member, or null. Applies the idle lock and the
    * hard limit, and stops working the moment the person is deactivated.
+   * `touch: false` checks without extending the idle lock (passive polling).
    */
-  async resolve(token: string | undefined): Promise<StaffContext | null> {
+  async resolve(token: string | undefined, touch = true): Promise<StaffContext | null> {
     if (!isWellFormedToken(token)) return null;
     return withTransaction(this.#d.db, async (tx) => {
       const now = this.#now();
@@ -193,7 +194,10 @@ export class StaffSessionService {
         await tx.query('UPDATE staff_session SET revoked_at = $2 WHERE id = $1', [row.id, now]);
         return null;
       }
-      await tx.query('UPDATE staff_session SET last_seen_at = $2 WHERE id = $1', [row.id, now]);
+      // A passive refresh (a screen left open) never extends the idle lock.
+      if (touch) {
+        await tx.query('UPDATE staff_session SET last_seen_at = $2 WHERE id = $1', [row.id, now]);
+      }
       return Object.freeze({
         sessionId: row.id,
         staffId: row.staff_id,
