@@ -12,7 +12,38 @@ const P = 1;
 const KEY_LEN = 64;
 const MAX_MEM = 128 * N * R * 2;
 
+/**
+ * At most this many scrypt computations run at once (each takes ~32 MiB and a
+ * CPU thread), so a burst of attempts queues instead of exhausting the process.
+ * Per-address rate limits in the HTTP layer bound how much can queue.
+ */
+const MAX_CONCURRENT = 4;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function slot<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= MAX_CONCURRENT) await new Promise<void>((go) => waiting.push(go));
+  else running += 1;
+  try {
+    return await fn();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running -= 1;
+  }
+}
+
 function derive(password: string, salt: Buffer, n: number, r: number, p: number): Promise<Buffer> {
+  return slot(() => deriveNow(password, salt, n, r, p));
+}
+
+function deriveNow(
+  password: string,
+  salt: Buffer,
+  n: number,
+  r: number,
+  p: number,
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(
       password.normalize('NFKC'),

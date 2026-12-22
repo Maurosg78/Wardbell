@@ -275,6 +275,20 @@ export class StaffSessionService {
     if (!USERNAME.test(username) || passwordProblem(password, username) !== null) {
       throw new DomainError('invalid_input');
     }
+    // Cheap check first: a code that does not exist, was used or has expired never
+    // reaches the costly hash. The authoritative check is repeated under the lock below.
+    const usable = await this.#d.db.query(
+      `SELECT 1 FROM staff_enrollment e JOIN staff_user s ON s.id = e.staff_id
+        WHERE e.code_hash = $1 AND e.used_at IS NULL AND e.expires_at > $2 AND s.active`,
+      [hashToken(code), this.#now()],
+    );
+    if (usable.rowCount !== 1) {
+      await this.#d.audit.record(this.#d.db, {
+        type: 'staff.session_rejected',
+        details: { reason: 'bad_code' },
+      });
+      throw new DomainError('forbidden');
+    }
     const passwordHash = await hashPassword(password as string);
     const result = await withTransaction(this.#d.db, async (tx) => {
       const found = await tx.query<{ id: string; staff_id: string; clinic_id: string }>(
