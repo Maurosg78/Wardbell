@@ -37,7 +37,10 @@ export type AuditEventType =
   | 'staff.activated'
   | 'staff.login_failed'
   | 'staff.locked'
-  | 'staff.user_created';
+  | 'staff.user_created'
+  | 'station.pairing_issued'
+  | 'station.paired'
+  | 'station.revoked';
 
 const SHORT_CODE = /^[a-z0-9_.-]{1,40}$/;
 

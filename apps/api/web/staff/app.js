@@ -5,8 +5,17 @@
 const app = document.getElementById('app');
 const REFRESH_MS = 15000;
 const UNDO_MS = 5000;
-const state = { snap: null, selected: null, error: '', undo: null, locked: false, form: 'login' };
+const state = {
+  snap: null,
+  selected: null,
+  error: '',
+  undo: null,
+  locked: false,
+  form: 'login',
+  stationPending: null, // null = this screen is not paired; otherwise the clinic's pending Bells
+};
 let timer = null;
+let stationTimer = null;
 
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -41,6 +50,7 @@ const MESSAGES = {
   conflict: 'No se puede hacer ahora (por ejemplo, hay una Campana pendiente).',
   busy: 'El sistema está ocupado. Vuelva a intentarlo en unos segundos.',
   not_found: 'No encontrado.',
+  unauthenticated: 'Código no válido o caducado.',
   undo_window_closed: 'Ya pasaron los 5 segundos para deshacer.',
 };
 const say = (e) => MESSAGES[e.message] ?? 'Ha ocurrido un error.';
@@ -53,6 +63,7 @@ async function load(passive) {
   try {
     state.snap = await api('GET', '/api/staff/console' + (passive ? '?passive=1' : ''));
     state.locked = false;
+    stopStation();
     if (state.selected && !state.snap.cases.some((c) => c.caseId === state.selected)) {
       state.selected = null;
     }
@@ -62,6 +73,7 @@ async function load(passive) {
       state.snap = null;
       state.locked = true;
       stop();
+      startStation();
     } else if (!passive) {
       state.error = say(e);
     }
@@ -78,6 +90,58 @@ function stop() {
   timer = null;
 }
 
+// Locked screen: the station's own credential reveals only HOW MANY Bells are pending in
+// this clinic (ADR 0008). Never a name, a code or a case.
+async function pollStation() {
+  try {
+    const r = await api('GET', '/api/station/bells');
+    state.stationPending = r.pending;
+  } catch {
+    state.stationPending = null;
+  }
+  if (!state.snap) render();
+}
+function startStation() {
+  stopStation();
+  void pollStation();
+  stationTimer = setInterval(() => void pollStation(), REFRESH_MS);
+}
+function stopStation() {
+  if (stationTimer) clearInterval(stationTimer);
+  stationTimer = null;
+}
+
+function pairView() {
+  return h(
+    'form',
+    {
+      class: 'card',
+      onsubmit: async (ev) => {
+        ev.preventDefault();
+        const d = Object.fromEntries(new FormData(ev.target));
+        try {
+          state.error = '';
+          await api('POST', '/api/station/pair', { code: d.code.trim() });
+          ev.target.reset();
+          state.form = 'login';
+          startStation();
+        } catch (e) {
+          state.error = e.status === 429 ? 'Demasiados intentos. Espere un minuto.' : say(e);
+          render();
+        }
+      },
+    },
+    h('h2', {}, 'Vincular este puesto'),
+    h(
+      'p',
+      { class: 'muted' },
+      'Un administrador de la clínica genera el código. Vinculado, este puesto muestra cuántas Campanas hay pendientes aunque la sesión esté bloqueada; solo el número.',
+    ),
+    field('Código del puesto', 'code', { autocomplete: 'one-time-code' }),
+    h('p', {}, h('button', { class: 'primary', type: 'submit' }, 'Vincular')),
+  );
+}
+
 function field(label, name, opts = {}) {
   const input = h('input', {
     id: name,
@@ -92,6 +156,26 @@ function field(label, name, opts = {}) {
 }
 
 function authView() {
+  if (state.form === 'pair')
+    return [
+      pairView(),
+      h(
+        'p',
+        {},
+        h(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              state.form = 'login';
+              state.error = '';
+              render();
+            },
+          },
+          'Volver',
+        ),
+      ),
+    ];
   const isActivate = state.form === 'activate';
   const form = h(
     'form',
@@ -150,13 +234,39 @@ function authView() {
         isActivate ? 'Ya tengo acceso' : 'Primer acceso con código',
       ),
     ),
+    h(
+      'p',
+      {},
+      h(
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            state.form = 'pair';
+            state.error = '';
+            render();
+          },
+        },
+        'Vincular este puesto',
+      ),
+    ),
   );
   return [
     state.locked
       ? h(
           'div',
           { class: 'notice' },
-          'Sesión bloqueada por inactividad (o sin iniciar). Vuelva a entrar. Una pantalla sin tocar no recibe avisos.',
+          'Sesión bloqueada por inactividad (o sin iniciar). Vuelva a entrar para ver los casos.' +
+            (state.stationPending === null
+              ? ' Este puesto no está vinculado: bloqueada, no avisa de las Campanas.'
+              : ' Este puesto solo muestra cuántas Campanas hay pendientes.'),
+        )
+      : null,
+    state.stationPending > 0
+      ? h(
+          'div',
+          { class: 'notice', role: 'status' },
+          `${state.stationPending} ${state.stationPending === 1 ? 'Campana pendiente' : 'Campanas pendientes'} en la clínica. Entre para atender.`,
         )
       : null,
     form,
