@@ -288,7 +288,9 @@ describe('companion page: screen readers', () => {
     root.button('Avisar al equipo').listeners.get('click')!({});
     await flush();
     expect(liveEl.text()).toContain('Aviso enviado a las');
-    expect(liveEl.text()).toContain('seguimos esperando su respuesta');
+    expect(liveEl.text()).toContain('Aún no hay respuesta del equipo');
+    // Only what the system can verify: it never claims that someone has seen the alert.
+    expect(liveEl.text() + root.text()).not.toMatch(/ha visto|has it on screen|lo han visto/);
     expect(root.text()).not.toContain('Avisar al equipo'); // the button is gone, hence the announcement
     // Later refreshes with the same state say nothing more.
     const said = liveEl.text();
