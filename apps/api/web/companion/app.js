@@ -25,6 +25,11 @@ const T = {
     waiting: 'Esperando la aprobación…',
     closed: 'Este código ha caducado. Pida uno nuevo en admisión.',
     error: 'No se pudo completar. Inténtelo de nuevo en unos segundos.',
+    retry: 'Reintentar',
+    loadFailed: 'No se pudieron cargar los avisos. Compruebe la conexión e inténtelo de nuevo.',
+    offline: 'No se pudo actualizar. Se muestra lo último recibido a las',
+    ringFailed:
+      'El aviso al equipo NO se ha enviado. Vuelva a intentarlo; si es urgente, acérquese al mostrador.',
     busy: 'Hay muchas peticiones. Espere un minuto.',
     noAccess: 'Este enlace ya no está activo. Si lo necesita, pida un código nuevo en admisión.',
     updatesFor: 'Avisos para',
@@ -61,6 +66,11 @@ const T = {
     waiting: 'Waiting for approval…',
     closed: 'This code has expired. Ask for a new one at admissions.',
     error: 'It could not be completed. Please try again in a few seconds.',
+    retry: 'Try again',
+    loadFailed: 'The updates could not be loaded. Check your connection and try again.',
+    offline: 'Could not refresh. Showing the last update received at',
+    ringFailed:
+      'The alert to the team was NOT sent. Please try again; if it is urgent, come to the desk.',
     busy: 'Too many requests. Please wait a minute.',
     noAccess: 'This link is no longer active. If you need it, ask admissions for a new code.',
     updatesFor: 'Updates for',
@@ -85,7 +95,16 @@ const T = {
 
 let lang = (navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es';
 const t = (k) => T[lang][k];
-const state = { view: 'loading', timeline: null, error: '', code: '', busy: false };
+const state = {
+  view: 'loading',
+  timeline: null,
+  error: '',
+  code: '',
+  busy: false,
+  stale: false, // the last refresh failed; the screen shows the previous data
+  fetchedAt: null, // when the data on screen was fetched
+  actionError: false, // the last alert to the team failed; stays until the next attempt
+};
 let timer = null;
 
 function h(tag, attrs, ...children) {
@@ -273,23 +292,41 @@ function claimView() {
 
 /* ---------- timeline ---------- */
 
-async function loadTimeline(passive) {
+async function loadTimeline() {
   try {
     const { data } = await api('GET', '/api/companion/timeline?lang=' + lang);
     state.timeline = data;
     state.view = 'timeline';
-    state.error = '';
-    if (!timer) timer = setInterval(() => void loadTimeline(true), REFRESH_MS);
+    state.stale = false;
+    state.fetchedAt = new Date().toISOString();
+    if (data.bell && data.bell.state !== 'available') state.actionError = false;
+    if (!timer) timer = setInterval(() => void loadTimeline(), REFRESH_MS);
   } catch (e) {
     if (e.status === 401) {
       state.view = 'noaccess';
       if (timer) clearInterval(timer);
       timer = null;
-    } else if (!passive) {
-      state.error = sayError(e);
+    } else if (state.timeline === null) {
+      // First load failed: say so and offer to retry, never an endless "one moment".
+      state.view = 'error';
+      state.error = e.status === 429 ? t('busy') : t('loadFailed');
+    } else {
+      state.stale = true; // keep the last data on screen and say it is not fresh
     }
   }
   render();
+}
+
+// Rings the bell. A failure is kept on screen until the next attempt; reloading the
+// timeline never erases it, so the companion always knows the alert did not go out.
+async function ring() {
+  state.actionError = false;
+  try {
+    await api('POST', '/api/companion/bell');
+  } catch (e) {
+    if (e.status !== 401) state.actionError = true;
+  }
+  await loadTimeline();
 }
 
 function entryLines(e) {
@@ -306,14 +343,6 @@ function entryLines(e) {
 
 function bellCard(b) {
   if (!b || b.state === 'off') return null;
-  const ring = async () => {
-    try {
-      await api('POST', '/api/companion/bell');
-    } catch (e) {
-      state.error = sayError(e);
-    }
-    await loadTimeline(false);
-  };
   let body;
   if (b.state === 'pending') {
     body = [h('p', {}, `${t('bellPending')} ${clock(b.requestedAt)}. ${t('bellPending2')}`)];
@@ -337,7 +366,17 @@ function timelineView() {
   const entries = [...tl.entries].reverse();
   const [cur, ...older] = entries;
   return [
-    state.error ? h('div', { class: 'notice', role: 'alert' }, state.error) : null,
+    state.actionError
+      ? h(
+          'div',
+          { class: 'notice', role: 'alert' },
+          h('p', {}, t('ringFailed')),
+          h('button', { type: 'button', onclick: () => void ring() }, t('retry')),
+        )
+      : null,
+    state.stale
+      ? h('div', { class: 'notice', role: 'status' }, `${t('offline')} ${clock(state.fetchedAt)}.`)
+      : null,
     h(
       'div',
       {},
@@ -395,6 +434,19 @@ function render() {
   if (IS_CLAIM) body = claimView();
   else if (state.view === 'timeline') body = timelineView();
   else if (state.view === 'noaccess') body = [h('div', { class: 'card' }, t('noAccess'))];
+  else if (state.view === 'error')
+    body = [
+      h(
+        'div',
+        { class: 'card', role: 'alert' },
+        h('p', {}, state.error),
+        h(
+          'button',
+          { class: 'primary', type: 'button', onclick: () => void loadTimeline() },
+          t('retry'),
+        ),
+      ),
+    ];
   else body = [h('p', { class: 'muted' }, t('working'))];
   app.replaceChildren(top(), ...body.filter((x) => x !== null && x !== undefined));
   document.documentElement.lang = lang;
@@ -405,5 +457,5 @@ if (IS_CLAIM) {
   render();
 } else {
   render();
-  void loadTimeline(false);
+  void loadTimeline();
 }

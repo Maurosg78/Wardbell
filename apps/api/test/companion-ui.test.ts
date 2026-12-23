@@ -1,0 +1,191 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * Behaviour of the companion page's script (ADR 0009) with a minimal fake DOM and a
+ * scripted `fetch`: no browser needed. Invented data only.
+ */
+class El {
+  tag: string;
+  children: (El | string)[] = [];
+  attrs = new Map<string, string>();
+  listeners = new Map<string, (ev: unknown) => void>();
+  className = '';
+  lang = '';
+  constructor(tag: string) {
+    this.tag = tag;
+  }
+  append(...c: (El | string | Text)[]): void {
+    for (const x of c) this.children.push(x instanceof Text ? x.data : x);
+  }
+  replaceChildren(...c: El[]): void {
+    this.children = [];
+    this.append(...c);
+  }
+  setAttribute(k: string, v: string): void {
+    this.attrs.set(k, v);
+  }
+  addEventListener(k: string, f: (ev: unknown) => void): void {
+    this.listeners.set(k, f);
+  }
+  text(): string {
+    return this.children.map((c) => (typeof c === 'string' ? c : c.text())).join(' ');
+  }
+  find(pred: (e: El) => boolean): El | undefined {
+    for (const c of this.children) {
+      if (typeof c === 'string') continue;
+      if (pred(c)) return c;
+      const f = c.find(pred);
+      if (f) return f;
+    }
+    return undefined;
+  }
+  button(label: string): El {
+    const b = this.find((e) => e.tag === 'button' && e.text().includes(label));
+    if (!b) throw new Error(`no button "${label}" in: ${this.text()}`);
+    return b;
+  }
+}
+class Text {
+  data: string;
+  constructor(d: string) {
+    this.data = d;
+  }
+}
+
+const TIMELINE = {
+  firstName: 'Lucía',
+  caseCode: 'ABCD',
+  clinicPhone: '+34 600 000 000',
+  language: 'es',
+  lastUpdateAt: '2026-12-23T10:00:00.000Z',
+  entries: [
+    {
+      at: '2026-12-23T10:00:00.000Z',
+      label: 'En quirófano',
+      kind: 'info',
+      place: null,
+      placeInfo: null,
+      delay: null,
+    },
+  ],
+  bell: { state: 'available', requestedAt: null, availableAt: null },
+};
+type Reply = { status: number; body?: unknown } | 'network';
+const json = (r: Reply) =>
+  r === 'network'
+    ? Promise.reject(new TypeError('network'))
+    : Promise.resolve({
+        ok: r.status < 400,
+        status: r.status,
+        json: () => Promise.resolve(r.body ?? {}),
+      });
+
+let root: El;
+async function boot(script: (method: string, url: string) => Reply) {
+  root = new El('main');
+  vi.stubGlobal('document', {
+    getElementById: () => root,
+    createElement: (t: string) => new El(t),
+    createTextNode: (d: string) => new Text(d),
+    documentElement: new El('html'),
+  });
+  vi.stubGlobal('Node', El);
+  vi.stubGlobal('navigator', { language: 'es-ES' });
+  vi.stubGlobal('location', { pathname: '/c', hash: '', replace: vi.fn() });
+  vi.stubGlobal('history', { replaceState: vi.fn() });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: { method?: string }) => json(script(init?.method ?? 'GET', _url))),
+  );
+  vi.stubGlobal(
+    'setInterval',
+    vi.fn(() => 1),
+  );
+  vi.stubGlobal('clearInterval', vi.fn());
+  vi.resetModules();
+  const mod = '../web/companion/app.js';
+  await import(/* @vite-ignore */ `${mod}?t=${String(Math.random())}`);
+  await flush();
+}
+const flush = async () => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('companion page: failures are visible and retryable', () => {
+  it('a failed first load shows the error and a retry button, not an endless "one moment"', async () => {
+    let up = false;
+    await boot((_m, u) =>
+      u.includes('/timeline')
+        ? up
+          ? { status: 200, body: TIMELINE }
+          : { status: 429, body: { error: 'rate_limited' } }
+        : { status: 404 },
+    );
+    expect(root.text()).not.toContain('Un momento');
+    expect(root.text()).toContain('Hay muchas peticiones');
+    const retry = root.button('Reintentar');
+    up = true;
+    retry.listeners.get('click')!({});
+    await flush();
+    expect(root.text()).toContain('Avisos para');
+    expect(root.text()).toContain('En quirófano');
+    expect(root.text()).not.toContain('Reintentar');
+  });
+
+  it('a network failure on first load also offers a retry', async () => {
+    await boot(() => 'network');
+    expect(root.text()).toContain('No se pudieron cargar los avisos');
+    expect(root.button('Reintentar')).toBeDefined();
+  });
+
+  it('a failed alert stays on screen after the timeline reloads fine, with a retry', async () => {
+    let ringOk = false;
+    const rings: string[] = [];
+    await boot((m, u) => {
+      if (u.includes('/timeline')) return { status: 200, body: TIMELINE };
+      rings.push(m);
+      return ringOk ? { status: 201, body: {} } : { status: 500, body: { error: 'x' } };
+    });
+    root.button('Avisar al equipo').listeners.get('click')!({});
+    await flush();
+    // The timeline was reloaded successfully, and the failure is still there.
+    expect(root.text()).toContain('NO se ha enviado');
+    const again = root.button('Reintentar');
+    ringOk = true;
+    again.listeners.get('click')!({});
+    await flush();
+    expect(rings).toEqual(['POST', 'POST']);
+    expect(root.text()).not.toContain('NO se ha enviado');
+  });
+
+  it('the alert error clears once the bell shows as pending', async () => {
+    let pending = false;
+    await boot((_m, u) => {
+      if (u.includes('/timeline'))
+        return {
+          status: 200,
+          body: {
+            ...TIMELINE,
+            bell: pending
+              ? {
+                  state: 'pending',
+                  requestedAt: '2026-12-23T10:05:00.000Z',
+                  availableAt: '2026-12-23T11:05:00.000Z',
+                }
+              : TIMELINE.bell,
+          },
+        };
+      return { status: 500 };
+    });
+    root.button('Avisar al equipo').listeners.get('click')!({});
+    await flush();
+    expect(root.text()).toContain('NO se ha enviado');
+    pending = true; // e.g. the first request did reach the server after all
+    root.button('Reintentar').listeners.get('click')!({});
+    await flush();
+    expect(root.text()).not.toContain('NO se ha enviado');
+    expect(root.text()).toContain('Aviso enviado a las');
+  });
+});
