@@ -298,15 +298,23 @@ function claimView() {
 // Tells screen readers only what is new: a new update, or the team answering the alert.
 function notifyChanges(before, after) {
   if (!before) return;
+  const said = [];
   const last = (tl) => tl.entries.at(-1);
   const a = last(after);
   const b = last(before);
   // Compared by time and count, never by label: switching language relabels everything.
   if (a && (!b || a.at !== b.at) && after.entries.length > before.entries.length) {
-    announce(`${t('newUpdate')}: ${a.label}`);
-  } else if (before.bell?.state === 'pending' && after.bell?.state === 'answered') {
-    announce(t('bellAnswered') + ' ' + clock(after.bell.availableAt));
+    said.push(`${t('newUpdate')}: ${a.label}`);
   }
+  const was = before.bell?.state;
+  const now = after.bell?.state;
+  if (now === 'pending' && was !== 'pending') {
+    // The button the person pressed is gone after the redraw: say that the alert is registered.
+    said.push(`${t('bellPending')} ${clock(after.bell.requestedAt)}. ${t('bellPending2')}`);
+  } else if (now === 'answered' && was === 'pending') {
+    said.push(`${t('bellAnswered')} ${clock(after.bell.availableAt)}.`);
+  }
+  if (said.length) announce(said.join(' '));
 }
 
 async function loadTimeline() {

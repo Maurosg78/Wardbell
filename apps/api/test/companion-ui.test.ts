@@ -263,4 +263,68 @@ describe('companion page: screen readers', () => {
     await flush();
     expect(liveEl.text()).toContain('El equipo ha contestado');
   });
+
+  it('pressing the alert button: available → pending is announced, so the person knows it registered', async () => {
+    let rung = false;
+    await boot((m, u) => {
+      if (u.includes('/timeline'))
+        return {
+          status: 200,
+          body: {
+            ...TIMELINE,
+            bell: rung
+              ? {
+                  state: 'pending',
+                  requestedAt: '2026-12-23T10:05:00.000Z',
+                  availableAt: '2026-12-23T11:05:00.000Z',
+                }
+              : TIMELINE.bell,
+          },
+        };
+      rung = m === 'POST';
+      return { status: 201, body: {} };
+    });
+    expect(liveEl.text()).toBe('');
+    root.button('Avisar al equipo').listeners.get('click')!({});
+    await flush();
+    expect(liveEl.text()).toContain('Aviso enviado a las');
+    expect(liveEl.text()).toContain('seguimos esperando su respuesta');
+    expect(root.text()).not.toContain('Avisar al equipo'); // the button is gone, hence the announcement
+    // Later refreshes with the same state say nothing more.
+    const said = liveEl.text();
+    tick();
+    await flush();
+    expect(liveEl.text()).toBe(said);
+  });
+
+  it('a new update and the alert registering in the same refresh are both announced', async () => {
+    let step = 0;
+    await boot(() => ({
+      status: 200,
+      body:
+        step === 0
+          ? TIMELINE
+          : {
+              ...TIMELINE,
+              entries: [
+                ...TIMELINE.entries,
+                {
+                  ...TIMELINE.entries[0]!,
+                  label: 'En recuperación',
+                  at: '2026-12-23T10:30:00.000Z',
+                },
+              ],
+              bell: {
+                state: 'pending',
+                requestedAt: '2026-12-23T10:31:00.000Z',
+                availableAt: '2026-12-23T11:31:00.000Z',
+              },
+            },
+    }));
+    step = 1;
+    tick();
+    await flush();
+    expect(liveEl.text()).toContain('Nuevo aviso: En recuperación');
+    expect(liveEl.text()).toContain('Aviso enviado a las');
+  });
 });
