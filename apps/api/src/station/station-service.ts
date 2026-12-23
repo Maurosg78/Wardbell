@@ -86,24 +86,23 @@ export class StationService {
   /**
    * The only thing a station may read: the number of unanswered Bells of its
    * own clinic. The clinic comes from the credential, never from the request.
+   * Pure read: it writes nothing (a GET must not change state, ADR 0004).
    */
   async pendingBells(token: string | undefined): Promise<{ pending: number } | null> {
     if (!isWellFormedToken(token)) return null;
-    const now = this.#now();
-    const r = await this.#d.db.query<{ pending: string }>(
-      `WITH s AS (
-         UPDATE station SET last_seen_at = $2
-          WHERE token_hash = $1 AND revoked_at IS NULL
-          RETURNING clinic_id)
-       SELECT (SELECT count(*) FROM s) AS found,
-              (SELECT count(*)
-                 FROM bell_request b JOIN patient_case c ON c.id = b.case_id
-                WHERE c.clinic_id = (SELECT clinic_id FROM s) AND b.answered_at IS NULL) AS pending`,
-      [hashToken(token), now],
+    const s = await this.#d.db.query<{ clinic_id: string }>(
+      'SELECT clinic_id FROM station WHERE token_hash = $1 AND revoked_at IS NULL',
+      [hashToken(token)],
     );
-    const row = r.rows[0] as unknown as { found: string; pending: string } | undefined;
-    if (!row || Number(row.found) !== 1) return null;
-    return { pending: Number(row.pending) };
+    const station = s.rows[0];
+    if (!station) return null;
+    const r = await this.#d.db.query<{ pending: string }>(
+      `SELECT count(*) AS pending
+         FROM bell_request b JOIN patient_case c ON c.id = b.case_id
+        WHERE c.clinic_id = $1 AND b.answered_at IS NULL`,
+      [station.clinic_id],
+    );
+    return { pending: Number(r.rows[0]?.pending ?? 0) };
   }
 
   /** A clinic administrator revokes a station of their own clinic. */

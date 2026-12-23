@@ -14,7 +14,6 @@ CREATE TABLE station (
   created_at         timestamptz NOT NULL DEFAULT now(),
   paired_at          timestamptz,
   revoked_at         timestamptz,
-  last_seen_at       timestamptz,
   CONSTRAINT station_pairing_pair CHECK ((pairing_hash IS NULL) = (pairing_expires_at IS NULL))
 );
 CREATE INDEX station_clinic_idx ON station (clinic_id);

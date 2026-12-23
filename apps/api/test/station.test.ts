@@ -149,6 +149,17 @@ describe('station credential', () => {
     expect(spoof.json()).toEqual({ pending: 2 });
   });
 
+  it('the read changes nothing: a GET only reads', async () => {
+    const st = await pairedStation();
+    const snapshot = async () =>
+      JSON.stringify((await db.query('SELECT * FROM station WHERE id = $1', [st.stationId])).rows);
+    const audits = async () =>
+      Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM audit_event')).rows[0]!.n);
+    const before = [await snapshot(), await audits()];
+    for (let i = 0; i < 3; i++) expect((await bells(st.cookie)).statusCode).toBe(200);
+    expect([await snapshot(), await audits()]).toEqual(before);
+  });
+
   it('a station of another clinic sees its own count', async () => {
     const own = await pairedStation(other);
     const n = (await bells(own.cookie)).json<{ pending: number }>().pending;
