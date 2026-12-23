@@ -3,6 +3,7 @@
 // The claim token comes in the URL fragment (never sent to the server) and is removed
 // from the address bar at once. The device key is non-extractable (WebCrypto).
 const app = document.getElementById('app');
+const live = document.getElementById('live'); // the ONLY live region: new updates, nothing else
 const IS_CLAIM = location.pathname === '/c/claim';
 const REFRESH_MS = 20000;
 const POLL_MS = 8000; // the claim endpoints share a strict per-address limit
@@ -29,7 +30,8 @@ const T = {
     loadFailed: 'No se pudieron cargar los avisos. Compruebe la conexión e inténtelo de nuevo.',
     offline: 'No se pudo actualizar. Se muestra lo último recibido a las',
     ringFailed:
-      'El aviso al equipo NO se ha enviado. Vuelva a intentarlo; si es urgente, acérquese al mostrador.',
+      'No pudimos confirmar que el aviso haya llegado al equipo. Compruebe aquí abajo si figura como enviado; si no, o si es urgente, acérquese al mostrador antes de reintentar.',
+    newUpdate: 'Nuevo aviso',
     busy: 'Hay muchas peticiones. Espere un minuto.',
     noAccess: 'Este enlace ya no está activo. Si lo necesita, pida un código nuevo en admisión.',
     updatesFor: 'Avisos para',
@@ -70,7 +72,8 @@ const T = {
     loadFailed: 'The updates could not be loaded. Check your connection and try again.',
     offline: 'Could not refresh. Showing the last update received at',
     ringFailed:
-      'The alert to the team was NOT sent. Please try again; if it is urgent, come to the desk.',
+      'We could not confirm that the alert reached the team. Check below whether it shows as sent; if not, or if it is urgent, come to the desk before trying again.',
+    newUpdate: 'New update',
     busy: 'Too many requests. Please wait a minute.',
     noAccess: 'This link is no longer active. If you need it, ask admissions for a new code.',
     updatesFor: 'Updates for',
@@ -292,9 +295,24 @@ function claimView() {
 
 /* ---------- timeline ---------- */
 
+// Tells screen readers only what is new: a new update, or the team answering the alert.
+function notifyChanges(before, after) {
+  if (!before) return;
+  const last = (tl) => tl.entries.at(-1);
+  const a = last(after);
+  const b = last(before);
+  // Compared by time and count, never by label: switching language relabels everything.
+  if (a && (!b || a.at !== b.at) && after.entries.length > before.entries.length) {
+    announce(`${t('newUpdate')}: ${a.label}`);
+  } else if (before.bell?.state === 'pending' && after.bell?.state === 'answered') {
+    announce(t('bellAnswered') + ' ' + clock(after.bell.availableAt));
+  }
+}
+
 async function loadTimeline() {
   try {
     const { data } = await api('GET', '/api/companion/timeline?lang=' + lang);
+    notifyChanges(state.timeline, data);
     state.timeline = data;
     state.view = 'timeline';
     state.stale = false;
@@ -429,7 +447,18 @@ function timelineView() {
   ];
 }
 
+// The page is only redrawn when what it shows has changed. A refresh that brings
+// nothing new leaves the DOM alone, so screen readers do not read it all again.
+let drawn = '';
+function announce(text) {
+  live.textContent = '';
+  live.textContent = text;
+}
+
 function render() {
+  const sig = JSON.stringify([lang, { ...state, fetchedAt: state.stale ? state.fetchedAt : null }]);
+  if (sig === drawn) return;
+  drawn = sig;
   let body;
   if (IS_CLAIM) body = claimView();
   else if (state.view === 'timeline') body = timelineView();

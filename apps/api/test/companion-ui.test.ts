@@ -27,6 +27,12 @@ class El {
   addEventListener(k: string, f: (ev: unknown) => void): void {
     this.listeners.set(k, f);
   }
+  set textContent(v: string) {
+    this.children = v === '' ? [] : [v];
+  }
+  get textContent(): string {
+    return this.text();
+  }
   text(): string {
     return this.children.map((c) => (typeof c === 'string' ? c : c.text())).join(' ');
   }
@@ -81,10 +87,13 @@ const json = (r: Reply) =>
       });
 
 let root: El;
+let liveEl: El;
+let tick: () => void = () => undefined;
 async function boot(script: (method: string, url: string) => Reply) {
   root = new El('main');
+  liveEl = new El('div');
   vi.stubGlobal('document', {
-    getElementById: () => root,
+    getElementById: (id: string) => (id === 'live' ? liveEl : root),
     createElement: (t: string) => new El(t),
     createTextNode: (d: string) => new Text(d),
     documentElement: new El('html'),
@@ -99,7 +108,10 @@ async function boot(script: (method: string, url: string) => Reply) {
   );
   vi.stubGlobal(
     'setInterval',
-    vi.fn(() => 1),
+    vi.fn((f: () => void) => {
+      tick = f;
+      return 1;
+    }),
   );
   vi.stubGlobal('clearInterval', vi.fn());
   vi.resetModules();
@@ -151,13 +163,13 @@ describe('companion page: failures are visible and retryable', () => {
     root.button('Avisar al equipo').listeners.get('click')!({});
     await flush();
     // The timeline was reloaded successfully, and the failure is still there.
-    expect(root.text()).toContain('NO se ha enviado');
+    expect(root.text()).toContain('No pudimos confirmar');
     const again = root.button('Reintentar');
     ringOk = true;
     again.listeners.get('click')!({});
     await flush();
     expect(rings).toEqual(['POST', 'POST']);
-    expect(root.text()).not.toContain('NO se ha enviado');
+    expect(root.text()).not.toContain('No pudimos confirmar');
   });
 
   it('the alert error clears once the bell shows as pending', async () => {
@@ -181,11 +193,74 @@ describe('companion page: failures are visible and retryable', () => {
     });
     root.button('Avisar al equipo').listeners.get('click')!({});
     await flush();
-    expect(root.text()).toContain('NO se ha enviado');
+    expect(root.text()).toContain('No pudimos confirmar');
     pending = true; // e.g. the first request did reach the server after all
     root.button('Reintentar').listeners.get('click')!({});
     await flush();
-    expect(root.text()).not.toContain('NO se ha enviado');
+    expect(root.text()).not.toContain('No pudimos confirmar');
     expect(root.text()).toContain('Aviso enviado a las');
+  });
+
+  it('the failed-alert text does not claim the alert was not sent (it may have been accepted)', async () => {
+    await boot((_m, u) =>
+      u.includes('/timeline') ? { status: 200, body: TIMELINE } : { status: 500, body: {} },
+    );
+    root.button('Avisar al equipo').listeners.get('click')!({});
+    await flush();
+    expect(root.text()).toContain('No pudimos confirmar que el aviso haya llegado');
+    expect(root.text()).not.toMatch(/NO se ha enviado|was NOT sent/);
+  });
+});
+
+describe('companion page: screen readers', () => {
+  const withEntry = (label: string, at: string) => ({
+    ...TIMELINE,
+    entries: [...TIMELINE.entries, { ...TIMELINE.entries[0]!, label, at }],
+  });
+
+  it('keeps a single live region for what is new, and the page itself is not live', async () => {
+    await boot(() => ({ status: 200, body: TIMELINE }));
+    expect(root.attrs.get('aria-live')).toBeUndefined();
+    expect(liveEl.text()).toBe(''); // the first load announces nothing
+  });
+
+  it('a refresh with nothing new redraws nothing and announces nothing', async () => {
+    await boot(() => ({ status: 200, body: TIMELINE }));
+    const before = [...root.children];
+    tick();
+    await flush();
+    expect(root.children.length).toBe(before.length);
+    expect(root.children.every((c, i) => c === before[i])).toBe(true); // same DOM nodes
+    expect(liveEl.text()).toBe('');
+  });
+
+  it('a new update is announced once, and only that update', async () => {
+    let body: unknown = TIMELINE;
+    await boot(() => ({ status: 200, body }));
+    body = withEntry('En recuperación', '2026-12-23T10:30:00.000Z');
+    tick();
+    await flush();
+    expect(liveEl.text()).toBe('Nuevo aviso: En recuperación');
+    expect(liveEl.text()).not.toContain('En quirófano');
+    tick(); // the same data again: nothing more to say
+    await flush();
+    expect(liveEl.text()).toBe('Nuevo aviso: En recuperación');
+  });
+
+  it('the team answering the alert is announced', async () => {
+    let bell: unknown = {
+      state: 'pending',
+      requestedAt: '2026-12-23T10:05:00.000Z',
+      availableAt: '2026-12-23T11:05:00.000Z',
+    };
+    await boot(() => ({ status: 200, body: { ...TIMELINE, bell } }));
+    bell = {
+      state: 'answered',
+      requestedAt: '2026-12-23T10:05:00.000Z',
+      availableAt: '2026-12-23T11:05:00.000Z',
+    };
+    tick();
+    await flush();
+    expect(liveEl.text()).toContain('El equipo ha contestado');
   });
 });

@@ -57,6 +57,9 @@ describe('companion pages', () => {
       expect(html).not.toMatch(/\son[a-z]+\s*=/i);
       expect(html).not.toMatch(/https?:\/\//i);
       expect(html).toContain('name="referrer" content="no-referrer"');
+      // One small live region for new updates; the page itself is not live.
+      expect(html).toMatch(/id="live"[^>]*aria-live="polite"/);
+      expect(html).not.toMatch(/<main[^>]*aria-live/);
     }
     const css = read('app.css');
     for (const m of css.matchAll(/url\(([^)]*)\)/g)) expect(m[1]).toMatch(/^'\/c\/fonts\//);
