@@ -214,3 +214,40 @@ ul.cases li button[aria-current='true'] {
   border-color: transparent;
   background: linear-gradient(180deg, var(--violet-light), var(--violet));
 }
+
+fieldset.contact {
+  border: 1px solid var(--line, #d9d3c7);
+  border-radius: 12px;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+}
+.phone {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.75rem;
+}
+.patient .bignum {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.patient .chosen {
+  list-style: none;
+  padding: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+ul.contacts {
+  padding-left: 1.1rem;
+}
+
+.patient-only {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.patient .bignum {
+  display: block;
+  font-size: 1.4rem;
+}

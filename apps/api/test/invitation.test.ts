@@ -5,7 +5,9 @@ import { CLAIM_POLICY, ClaimService } from '../src/claims/claim-service.js';
 import { CompanionService } from '../src/companion/companion-service.js';
 import { LocalKeyService } from '../src/crypto/key-service.js';
 import { ConsoleService } from '../src/console/console-service.js';
-import { buildApp } from '../src/http/app.js';
+import { hashToken, newSecretToken } from '../src/crypto/tokens.js';
+import { buildApp, STAFF_COOKIE } from '../src/http/app.js';
+import { StaffSessionService } from '../src/staff/staff-session-service.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
 import { seedClinic, testDb, testKey } from './helpers.js';
 
@@ -18,10 +20,14 @@ const base = { db, keys, audit, notifier, publicBaseUrl: 'https://wardbell.inval
 const cases = new CaseService(base);
 const claims = new ClaimService(base);
 const consoleSvc = new ConsoleService({ db, keys });
+const staffSvc = new StaffSessionService({ db, audit });
 const app = await buildApp({
   db,
   companion: new CompanionService(db, keys),
   claims,
+  cases,
+  console: consoleSvc,
+  staff: staffSvc,
   logLevel: 'silent',
   rateLimitPerMinute: 10_000,
   claimRateLimitPerMinute: 10_000,
@@ -185,5 +191,139 @@ describe('invitation by SMS', () => {
         contacts: [{ phone: '+34600000302', role: 'primary', language: 'es' }],
       }),
     ).rejects.toMatchObject({ code: 'invalid_input' });
+  });
+});
+
+async function cookieFor(id: string): Promise<string> {
+  const token = newSecretToken();
+  await db.query('UPDATE staff_session SET revoked_at = now() WHERE staff_id = $1', [id]);
+  await db.query(
+    `INSERT INTO staff_session (staff_id, token_hash, created_at, last_seen_at, expires_at)
+     VALUES ($1,$2,now(),now(),now() + interval '8 hours')`,
+    [id, hashToken(token)],
+  );
+  return `${STAFF_COOKIE}=${token}`;
+}
+
+const body = (channel: string) => ({
+  firstName: 'Francisco',
+  lastInitial: 'R',
+  authorization: { grantedBy: 'Paciente', textVersion: 'v0.2-borrador', channel },
+  contacts: [
+    { phone: '+34600000401', role: 'primary', language: 'es', name: 'Ana Prueba' },
+    { phone: '+34600000402', role: 'secondary', language: 'en', name: 'Luis Prueba' },
+  ],
+});
+
+describe('Admission console (HTTP)', () => {
+  it('sends one neutral SMS per contact when the patient authorised on the tablet', async () => {
+    const cookie = await cookieFor(staffId);
+    notifier.sent.length = 0;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/staff/cases',
+      headers: { cookie },
+      payload: body('tablet'),
+    });
+    expect(res.statusCode).toBe(201);
+    const created = res.json<{ invites: { result: string }[] }>();
+    expect(created.invites.map((i) => i.result)).toEqual(['sent', 'sent']);
+    expect(notifier.sent.map((m) => m.to).sort()).toEqual(['+34600000401', '+34600000402']);
+    for (const m of notifier.sent) {
+      expect(m.text).not.toMatch(/Francisco|Ana|Luis|clínica|cirug/i);
+      expect(new URL(m.link).pathname).toBe('/c/claim');
+    }
+  });
+
+  it('reports a failed delivery instead of hiding it', async () => {
+    const failing = new ClaimService({
+      ...base,
+      notifier: { channel: 'fake', send: () => Promise.reject(new Error('down')) },
+    });
+    const app2 = await buildApp({
+      db,
+      companion: new CompanionService(db, keys),
+      claims: failing,
+      cases,
+      staff: staffSvc,
+      logLevel: 'silent',
+      rateLimitPerMinute: 10_000,
+      claimRateLimitPerMinute: 10_000,
+    });
+    const res = await app2.inject({
+      method: 'POST',
+      url: '/api/staff/cases',
+      headers: { cookie: await cookieFor(staffId) },
+      payload: body('tablet'),
+    });
+    expect(res.json<{ invites: { result: string }[] }>().invites.map((i) => i.result)).toEqual([
+      'failed',
+      'failed',
+    ]);
+    await app2.close();
+  });
+
+  it('sends nothing when staff recorded the authorisation the old way', async () => {
+    notifier.sent.length = 0;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/staff/cases',
+      headers: { cookie: await cookieFor(staffId) },
+      payload: body('staff_recorded'),
+    });
+    expect(res.statusCode).toBe(201);
+    expect(notifier.sent).toEqual([]);
+  });
+
+  it('never puts a phone number in the console snapshot', async () => {
+    const cookie = await cookieFor(staffId);
+    await app.inject({
+      method: 'POST',
+      url: '/api/staff/cases',
+      headers: { cookie },
+      payload: body('tablet'),
+    });
+    const res = await app.inject({ method: 'GET', url: '/api/staff/console', headers: { cookie } });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).not.toMatch(/\+346000004|600000401/);
+    expect(res.body).toContain('Ana Prueba');
+  });
+
+  it('lets only Admission or the administrator close an alert, and only in their clinic', async () => {
+    const { token, caseId } = await invited();
+    await post('/api/claim/decline', { token });
+    const alert = await db.query<{ id: string }>(
+      'SELECT id FROM admission_alert WHERE case_id = $1',
+      [caseId],
+    );
+    const alertId = alert.rows[0]!.id;
+    const nurse = await db.query<{ id: string }>(
+      `INSERT INTO staff_user (clinic_id, role, display_name) VALUES ($1,'nurse','Nora Prueba') RETURNING id`,
+      [clinicId],
+    );
+    const nurseRes = await app.inject({
+      method: 'POST',
+      url: `/api/staff/alerts/${alertId}/seen`,
+      headers: { cookie: await cookieFor(nurse.rows[0]!.id) },
+      payload: {},
+    });
+    expect(nurseRes.statusCode).toBe(403);
+    const foreign = await seedClinic(db);
+    const foreignRes = await app.inject({
+      method: 'POST',
+      url: `/api/staff/alerts/${alertId}/seen`,
+      headers: { cookie: await cookieFor(foreign.staffId) },
+      payload: {},
+    });
+    expect(foreignRes.statusCode).toBe(404);
+    const ok = await app.inject({
+      method: 'POST',
+      url: `/api/staff/alerts/${alertId}/seen`,
+      headers: { cookie: await cookieFor(staffId) },
+      payload: {},
+    });
+    expect(ok.statusCode).toBe(200);
+    const snap = await consoleSvc.snapshot({ clinicId, staffId, role: 'admission' } as never);
+    expect(snap.alerts.some((a) => a.alertId === alertId)).toBe(false);
   });
 });
