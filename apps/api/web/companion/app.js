@@ -13,6 +13,18 @@ const T = {
   es: {
     brand: 'WardBell',
     invalid: 'Este enlace no es válido. Pida a la persona de admisión que se lo vuelva a dar.',
+    inviteTitle: 'Invitación para recibir avisos',
+    inviteIntro:
+      'Una persona ha pedido que usted reciba avisos de una clínica sobre alguien a quien acompaña. ¿Quiere recibirlos?',
+    inviteNotice:
+      'Recibirá avisos de la clínica sobre dónde está esa persona. No contienen información clínica: para eso, hable siempre con el equipo.',
+    nameLabel: 'Nombre de pila de la persona a la que acompaña',
+    yes: 'Sí, quiero recibirlos',
+    no: 'No',
+    mismatch: 'No coincide. Pruebe con el nombre por el que le conoce.',
+    attemptsLeft: 'Intentos que le quedan:',
+    blocked: 'Este enlace ya no sirve. Acérquese al mostrador de la clínica.',
+    declined: 'Hecho. No recibirá avisos y este enlace ya no funciona.',
     claimTitle: 'Avisos de la clínica',
     claimIntro:
       'Recibirá avisos sobre dónde está la persona a la que acompaña, por ejemplo «en quirófano» o «en recuperación». Los avisos no contienen información clínica: para eso, hable siempre con el equipo.',
@@ -55,6 +67,18 @@ const T = {
   en: {
     brand: 'WardBell',
     invalid: 'This link is not valid. Ask the admissions desk to give it to you again.',
+    inviteTitle: 'Invitation to receive updates',
+    inviteIntro:
+      'Someone has asked that you receive updates from a clinic about a person you are with. Do you want to receive them?',
+    inviteNotice:
+      'You will receive updates from the clinic about where that person is. They contain no clinical information: for that, always talk to the team.',
+    nameLabel: 'First name of the person you are with',
+    yes: 'Yes, I want to receive them',
+    no: 'No',
+    mismatch: 'That does not match. Try the name they are known by.',
+    attemptsLeft: 'Attempts left:',
+    blocked: 'This link no longer works. Please come to the clinic desk.',
+    declined: 'Done. You will not receive updates and this link no longer works.',
     claimTitle: 'Updates from the clinic',
     claimIntro:
       'You will get updates about where the person you are with is, for example “in the operating room” or “in recovery”. The updates contain no clinical information: for that, always talk to the team.',
@@ -107,6 +131,9 @@ const state = {
   stale: false, // the last refresh failed; the screen shows the previous data
   fetchedAt: null, // when the data on screen was fetched
   actionError: false, // the last alert to the team failed; stays until the next attempt
+  kind: null, // 'invite' or 'qr', asked to the server before showing a claim screen
+  name: '', // what the person typed as the patient's first name (invitation)
+  attemptsLeft: null, // after a wrong name
 };
 let timer = null;
 
@@ -212,9 +239,22 @@ async function startClaim() {
       privacyAccepted: true,
       language: lang,
       whatsappOptIn: false,
+      ...(state.kind === 'invite' ? { patientName: state.name.trim() } : {}),
     });
     if (status === 200 && data.status === 'linked') {
       location.replace('/c');
+      return;
+    }
+    if (data.status === 'name_mismatch') {
+      state.busy = false;
+      state.attemptsLeft = data.attemptsLeft;
+      render();
+      return;
+    }
+    if (data.status === 'blocked') {
+      state.busy = false;
+      state.view = 'blocked';
+      render();
       return;
     }
     state.view = 'pending';
@@ -227,6 +267,95 @@ async function startClaim() {
     state.error = e.status === 404 || e.status === 410 ? t('invalid') : sayError(e);
     render();
   }
+}
+
+async function declineInvite() {
+  state.busy = true;
+  state.error = '';
+  render();
+  try {
+    await api('POST', '/api/claim/decline', { token: claimToken });
+    state.view = 'declined';
+  } catch (e) {
+    state.error = e.status === 404 ? t('invalid') : sayError(e);
+    if (e.status === 404) state.view = 'invalid';
+  }
+  state.busy = false;
+  render();
+}
+
+// Which screen to show (invitation or QR). POST, so a link preview never consumes anything.
+async function loadClaimKind() {
+  try {
+    const { data } = await api('POST', '/api/claim/info', { token: claimToken });
+    state.kind = data.kind;
+    state.view = 'claim';
+  } catch (e) {
+    if (e.status === 404 || e.status === 410) state.view = 'invalid';
+    else {
+      state.view = 'claim';
+      state.kind = 'qr';
+      state.error = sayError(e);
+    }
+  }
+  render();
+}
+
+function inviteView() {
+  const name = h('input', {
+    id: 'pname',
+    type: 'text',
+    autocomplete: 'off',
+    autocapitalize: 'words',
+    spellcheck: 'false',
+    maxlength: '80',
+    value: state.name,
+  });
+  const yes = h(
+    'button',
+    { class: 'primary', type: 'button', disabled: state.busy || state.name.trim() === '' },
+    state.busy ? t('working') : t('yes'),
+  );
+  yes.addEventListener('click', () => void startClaim());
+  name.addEventListener('input', () => {
+    state.name = name.value; // kept for redraws; no redraw while typing
+    yes.disabled = state.busy || name.value.trim() === '';
+  });
+  return [
+    state.error ? h('div', { class: 'notice', role: 'alert' }, state.error) : null,
+    state.attemptsLeft !== null
+      ? h(
+          'div',
+          { class: 'notice', role: 'alert' },
+          t('mismatch') + ' ' + t('attemptsLeft') + ' ' + String(state.attemptsLeft) + '.',
+        )
+      : null,
+    h(
+      'div',
+      { class: 'card' },
+      h('h1', {}, t('inviteTitle')),
+      h('p', {}, t('inviteIntro')),
+      h('p', { class: 'muted' }, t('inviteNotice')),
+      h('p', { class: 'muted' }, t('claimData')),
+      h('label', { for: 'pname' }, t('nameLabel')),
+      name,
+      h(
+        'p',
+        { class: 'actions' },
+        yes,
+        ' ',
+        h(
+          'button',
+          {
+            type: 'button',
+            disabled: state.busy,
+            onclick: () => void declineInvite(),
+          },
+          t('no'),
+        ),
+      ),
+    ),
+  ];
 }
 
 function pollClaim(requestSecret) {
@@ -265,6 +394,12 @@ function claimView() {
     ];
   }
   if (state.view === 'closed') return [h('div', { class: 'card' }, t('closed'))];
+  if (state.view === 'blocked') return [h('div', { class: 'card', role: 'alert' }, t('blocked'))];
+  if (state.view === 'declined') return [h('div', { class: 'card' }, t('declined'))];
+  if (state.view === 'loading' || state.kind === null) {
+    return [h('p', { class: 'muted' }, t('working'))];
+  }
+  if (state.kind === 'invite') return inviteView();
   const box = h('input', { type: 'checkbox', id: 'ok' });
   const go = h(
     'button',
@@ -490,8 +625,14 @@ function render() {
 }
 
 if (IS_CLAIM) {
-  state.view = TOKEN_RE.test(claimToken) ? 'claim' : 'invalid';
-  render();
+  if (TOKEN_RE.test(claimToken)) {
+    state.view = 'loading';
+    render();
+    void loadClaimKind();
+  } else {
+    state.view = 'invalid';
+    render();
+  }
 } else {
   render();
   void loadTimeline();

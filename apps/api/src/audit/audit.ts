@@ -21,6 +21,7 @@ export type AuditEventType =
   | 'claim.requested'
   | 'claim.approved'
   | 'claim.rejected'
+  | 'claim.declined'
   | 'access.granted'
   | 'access.revoked'
   | 'device.revoked'

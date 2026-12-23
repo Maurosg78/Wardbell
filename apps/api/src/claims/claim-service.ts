@@ -5,7 +5,8 @@ import { hashToken, isWellFormedToken, newSecretToken, newShortCode } from '../c
 import { withTransaction, type Db, type Tx } from '../db/pool.js';
 import { DomainError } from '../domain-errors.js';
 import type { Language, Notifier } from '../notify/notifier.js';
-import { NEUTRAL_TEXT } from '../notify/notifier.js';
+import { INVITE_TEXT } from '../notify/notifier.js';
+import { patientNameMatches } from './name-match.js';
 
 /**
  * Companion onboarding (F-02, F-03, D-018, TECHNICAL_FRAMEWORK_ES §6).
@@ -14,22 +15,25 @@ import { NEUTRAL_TEXT } from '../notify/notifier.js';
  *  - claim token (QR or invitation): one use, short expiry, only its hash stored;
  *  - companion access + device session: revocable, ends with the case policy.
  *
+ * An invitation (the neutral SMS) links the first phone only after the person types the
+ * patient's first name (three attempts) and accepts; "No" cancels the link and Admission is
+ * told. A QR is still approved by staff with the short code (fallback, person present).
+ *
  * PROVISIONAL values pending the security review and the DPO (Q-15, Q-21, §6.2):
- * QR lifetime, invitation lifetime, device limit and auto-linking the first
- * device of an invitation.
+ * QR lifetime, invitation lifetime, device limit and name attempts.
  */
 export type ClaimPolicy = Readonly<{
   qrMinutes: number;
   inviteMinutes: number;
   maxDevicesPerContact: number;
-  inviteAutoLinksFirstDevice: boolean;
+  maxNameAttempts: number;
 }>;
 
 export const CLAIM_POLICY: ClaimPolicy = Object.freeze({
   qrMinutes: 15, // Q-21 (P)
   inviteMinutes: 24 * 60, // (P) until the case access policy replaces it
   maxDevicesPerContact: 2, // Q-15 (P)
-  inviteAutoLinksFirstDevice: true, // §6.2 (P)
+  maxNameAttempts: 3, // ADR 0010 (P)
 });
 
 /** Public part of a P-256 key made non-extractable in the browser (WebCrypto). */
@@ -49,13 +53,17 @@ export const ClaimRequestInput = z
     privacyAccepted: z.literal(true),
     language: z.enum(['es', 'en']),
     whatsappOptIn: z.boolean().default(false),
+    /** What the contact typed as the patient's first name (required for an invitation). */
+    patientName: z.string().trim().min(1).max(80).optional(),
   })
   .strict();
 export type ClaimRequestInput = z.input<typeof ClaimRequestInput>;
 
 export type ClaimRequestResult =
   | { status: 'pending_approval'; requestSecret: string; shortCode: string }
-  | { status: 'linked'; sessionToken: string };
+  | { status: 'linked'; sessionToken: string }
+  | { status: 'name_mismatch'; attemptsLeft: number }
+  | { status: 'blocked' };
 
 export type PollResult =
   | { status: 'pending_approval' }
@@ -124,7 +132,7 @@ export class ClaimService {
     });
     // The token travels in the URL fragment, which browsers never send to servers.
     const link = new URL(`/c/claim#${token}`, this.#d.publicBaseUrl).toString();
-    const text = language === 'en' ? NEUTRAL_TEXT.en : NEUTRAL_TEXT.es;
+    const text = language === 'en' ? INVITE_TEXT.en : INVITE_TEXT.es;
     let result: 'sent' | 'failed' = 'sent';
     let providerRef: string | null = null;
     try {
@@ -155,6 +163,11 @@ export class ClaimService {
     const input = parsed.data;
     return withTransaction(this.#d.db, async (tx) => {
       const t = await this.#liveToken(tx, input.token);
+      if (t.kind === 'invite') {
+        if (input.patientName === undefined) throw new DomainError('invalid_input', 'patientName');
+        const outcome = await this.#checkName(tx, t, input.patientName);
+        if (outcome) return outcome;
+      }
       const requestSecret = newSecretToken();
       const shortCode = newShortCode(4);
       const req = await tx.query<{ id: string }>(
@@ -180,7 +193,8 @@ export class ClaimService {
         details: { kind: t.kind },
       });
 
-      if (t.kind === 'invite' && CLAIM_POLICY.inviteAutoLinksFirstDevice) {
+      if (t.kind === 'invite') {
+        // The right name is the check for an invitation: the first phone is linked now.
         await this.#approve(tx, t, requestId, null);
         const sessionToken = await this.#deliver(tx, requestId);
         return { status: 'linked', sessionToken };
@@ -188,6 +202,83 @@ export class ClaimService {
       await tx.query(`UPDATE claim_token SET state = 'pending_approval' WHERE id = $1`, [t.id]);
       return { status: 'pending_approval', requestSecret, shortCode };
     });
+  }
+
+  /**
+   * What the page needs before showing a screen: invitation (asks for the patient's first
+   * name) or QR (shows the short code). POST so a link preview never reaches it; the same
+   * 404 for every unusable token (A7).
+   */
+  async info(token: unknown): Promise<{ kind: 'invite' | 'qr' }> {
+    if (!isWellFormedToken(token)) throw new DomainError('not_found');
+    return withTransaction(this.#d.db, async (tx) => {
+      const t = await this.#liveToken(tx, token);
+      return { kind: t.kind };
+    });
+  }
+
+  /** The contact says no: the link is cancelled, no more messages, and Admission is told. */
+  async decline(token: unknown): Promise<void> {
+    if (!isWellFormedToken(token)) throw new DomainError('not_found');
+    await withTransaction(this.#d.db, async (tx) => {
+      const t = await this.#liveToken(tx, token);
+      await this.#close(tx, t, 'declined');
+    });
+  }
+
+  /** Cancels the invitation and leaves a note for Admission. Failed attempts stay recorded. */
+  async #close(tx: Tx, t: TokenRow, kind: 'declined' | 'name_failed'): Promise<void> {
+    await tx.query(`UPDATE claim_token SET state = 'cancelled' WHERE id = $1`, [t.id]);
+    await tx.query(
+      `UPDATE claim_request SET state = 'rejected', decided_at = $2
+        WHERE claim_token_id = $1 AND state = 'pending'`,
+      [t.id, this.#now()],
+    );
+    if (kind === 'declined') {
+      await tx.query('UPDATE contact SET declined_at = $2 WHERE id = $1', [
+        t.contact_id,
+        this.#now(),
+      ]);
+    }
+    await tx.query(
+      `INSERT INTO admission_alert (clinic_id, case_id, contact_id, kind) VALUES ($1, $2, $3, $4)`,
+      [t.clinic_id, t.case_id, t.contact_id, kind],
+    );
+    await this.#d.audit.record(tx, {
+      clinicId: t.clinic_id,
+      caseId: t.case_id,
+      type: kind === 'declined' ? 'claim.declined' : 'claim.rejected',
+      details: { reason: kind === 'declined' ? 'contact_declined' : 'name_attempts' },
+    });
+  }
+
+  /** Returns a result when the attempt does not go through, null when the name is right. */
+  async #checkName(tx: Tx, t: TokenRow, typed: string): Promise<ClaimRequestResult | null> {
+    const key = await this.#caseKey(tx, t.clinic_id, t.case_id);
+    const r = await tx.query<{
+      first_name_enc: Buffer;
+      known_as_enc: Buffer | null;
+      name_attempts: number;
+    }>(
+      `SELECT c.first_name_enc, ct.known_as_enc, t.name_attempts
+         FROM claim_token t JOIN patient_case c ON c.id = t.case_id JOIN contact ct ON ct.id = t.contact_id
+        WHERE t.id = $1`,
+      [t.id],
+    );
+    const row = r.rows[0];
+    if (!row) throw new DomainError('not_found');
+    const firstName = decryptField(key, t.case_id, 'first_name', row.first_name_enc);
+    const knownAs = row.known_as_enc
+      ? decryptField(key, t.case_id, 'known_as', row.known_as_enc)
+      : null;
+    if (patientNameMatches(typed, firstName, knownAs)) return null;
+    const attempts = row.name_attempts + 1;
+    await tx.query('UPDATE claim_token SET name_attempts = $2 WHERE id = $1', [t.id, attempts]);
+    if (attempts >= CLAIM_POLICY.maxNameAttempts) {
+      await this.#close(tx, t, 'name_failed');
+      return { status: 'blocked' };
+    }
+    return { status: 'name_mismatch', attemptsLeft: CLAIM_POLICY.maxNameAttempts - attempts };
   }
 
   /**
@@ -238,6 +329,19 @@ export class ClaimService {
       });
       throw new DomainError('invalid_input', 'shortCode');
     }
+  }
+
+  /** Admission read the note; the alert leaves the console. */
+  async markAlertSeen(clinicId: string, staffId: string, alertId: string): Promise<void> {
+    await withTransaction(this.#d.db, async (tx) => {
+      await this.#assertStaff(tx, clinicId, staffId);
+      const r = await tx.query(
+        `UPDATE admission_alert SET seen_at = $3, seen_by = $2
+          WHERE id = $1 AND clinic_id = $4 AND seen_at IS NULL`,
+        [alertId, staffId, this.#now(), clinicId],
+      );
+      if (r.rowCount !== 1) throw new DomainError('not_found');
+    });
   }
 
   /** The phone polls with POST until approved; the session is handed over once. */
@@ -343,6 +447,7 @@ export class ClaimService {
         WHERE state = 'pending' AND claim_token_id IN (SELECT id FROM claim_token WHERE contact_id = $1)`,
       [contactId, this.#now()],
     );
+    await tx.query('UPDATE contact SET declined_at = NULL WHERE id = $1', [contactId]);
     const token = newSecretToken();
     const minutes = kind === 'qr' ? CLAIM_POLICY.qrMinutes : CLAIM_POLICY.inviteMinutes;
     const expiresAt = new Date(this.#now().getTime() + minutes * 60_000);

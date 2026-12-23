@@ -16,31 +16,55 @@ import { neutralMessage, type Language, type Notifier } from '../notify/notifier
 
 const phone = z.string().regex(/^\+[1-9]\d{7,14}$/, 'E.164 phone expected');
 const language = z.enum(['es', 'en']);
+/** A person's name as typed by the patient or Admission: letters, spaces, hyphens, apostrophes. */
+const personName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[\p{L}][\p{L}' .-]*$/u, 'letters only');
 
-export const CreateCaseInput = z.object({
-  clinicId: z.uuid(),
-  staffId: z.uuid(),
-  firstName: z
-    .string()
-    .trim()
-    .min(1)
-    .max(40)
-    .regex(/^[\p{L}][\p{L}' -]*$/u, 'letters only'),
-  lastInitial: z
-    .string()
-    .trim()
-    .regex(/^\p{Lu}$/u, 'one capital letter'),
-  authorization: z.object({
-    grantedBy: z.string().trim().min(1).max(80),
-    textVersion: z.string().regex(/^[a-z0-9.-]{1,20}$/),
-  }),
-  contacts: z
-    .array(z.object({ phone, role: z.enum(['primary', 'secondary']), language }))
-    .min(1)
-    .max(3)
-    .refine((cs) => cs.filter((c) => c.role === 'primary').length === 1, 'exactly one primary')
-    .refine((cs) => new Set(cs.map((c) => c.phone)).size === cs.length, 'duplicate phone'),
-});
+export const CreateCaseInput = z
+  .object({
+    clinicId: z.uuid(),
+    staffId: z.uuid(),
+    firstName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(40)
+      .regex(/^[\p{L}][\p{L}' -]*$/u, 'letters only'),
+    lastInitial: z
+      .string()
+      .trim()
+      .regex(/^\p{Lu}$/u, 'one capital letter'),
+    authorization: z.object({
+      grantedBy: z.string().trim().min(1).max(80),
+      textVersion: z.string().regex(/^[a-z0-9.-]{1,20}$/),
+      /** 'tablet': the patient pressed "Autorizo" on the clinic tablet (ADR 0010). */
+      channel: z.enum(['tablet', 'link', 'staff_recorded']).default('staff_recorded'),
+    }),
+    contacts: z
+      .array(
+        z.object({
+          phone,
+          role: z.enum(['primary', 'secondary']),
+          language,
+          /** Who the patient authorises. Optional only for callers that predate ADR 0010. */
+          name: personName.optional(),
+          /** The name this person knows the patient by (shown to them, editable). */
+          knownAs: personName.optional(),
+        }),
+      )
+      .min(1)
+      .max(3)
+      .refine((cs) => cs.filter((c) => c.role === 'primary').length === 1, 'exactly one primary')
+      .refine((cs) => new Set(cs.map((c) => c.phone)).size === cs.length, 'duplicate phone'),
+  })
+  .refine((v) => v.authorization.channel === 'staff_recorded' || v.contacts.every((c) => c.name), {
+    error: 'every authorised contact needs a name',
+    path: ['contacts'],
+  });
 export type CreateCaseInput = z.input<typeof CreateCaseInput>;
 
 export const SendStatusInput = z.object({
@@ -123,20 +147,30 @@ export class CaseService {
       );
       // F-01: nothing is sent and no QR exists without a recorded authorisation.
       await tx.query(
-        `INSERT INTO patient_authorization (case_id, granted_by_enc, text_version, granted_at) VALUES ($1, $2, $3, $4)`,
+        `INSERT INTO patient_authorization (case_id, granted_by_enc, text_version, granted_at, channel, attended_by)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           caseId,
           encryptField(dataKey, caseId, 'granted_by', input.authorization.grantedBy),
           input.authorization.textVersion,
           this.#now(),
+          input.authorization.channel,
+          input.staffId,
         ],
       );
       const contacts: { contactId: string; role: 'primary' | 'secondary' }[] = [];
       for (const c of input.contacts) {
         const ins = await tx.query<{ id: string }>(
-          `INSERT INTO contact (case_id, role, phone_enc, language) VALUES ($1, $2, $3, $4)
-           RETURNING id`,
-          [caseId, c.role, encryptField(dataKey, caseId, 'phone', c.phone), c.language],
+          `INSERT INTO contact (case_id, role, phone_enc, language, name_enc, known_as_enc)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+          [
+            caseId,
+            c.role,
+            encryptField(dataKey, caseId, 'phone', c.phone),
+            c.language,
+            c.name ? encryptField(dataKey, caseId, 'contact_name', c.name) : null,
+            c.knownAs ? encryptField(dataKey, caseId, 'known_as', c.knownAs) : null,
+          ],
         );
         const contactId = ins.rows[0]?.id;
         if (!contactId) throw new Error('contact insert returned no id');
