@@ -7,6 +7,7 @@ import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
 import type { Db } from '../db/pool.js';
 import { DomainError } from '../domain-errors.js';
+import { STATION_POLICY, type StationService } from '../station/station-service.js';
 import type { ReminderService } from '../reminders/reminder-service.js';
 import type {
   StaffContext,
@@ -25,6 +26,7 @@ export type AppDeps = {
   reminders?: ReminderService;
   bell?: BellService;
   console?: ConsoleService;
+  station?: StationService;
   /** Serve the static staff console pages at /staff (hito B web). */
   staffConsoleAssets?: boolean;
   logLevel?: string;
@@ -36,6 +38,7 @@ export type AppDeps = {
 
 export const SESSION_COOKIE = 'wb_session';
 export const STAFF_COOKIE = 'wb_staff';
+export const STATION_COOKIE = 'wb_station';
 
 /** Roles that may create a case (D-030) and approve a companion's phone (PROVISIONAL). */
 const CASE_CREATORS: readonly StaffRole[] = ['admission', 'clinic_admin'];
@@ -63,6 +66,12 @@ export function sessionCookie(token: string): string {
 export function staffCookie(token: string, clear = false): string {
   const base = `${STAFF_COOKIE}=${clear ? '' : token}; Path=/api/staff; HttpOnly; Secure; SameSite=Strict`;
   return clear ? `${base}; Max-Age=0` : base;
+}
+
+/** Station cookie: its own name and path; it opens one read and nothing else (ADR 0008). */
+export function stationCookie(token: string): string {
+  const age = STATION_POLICY.tokenDays * 86_400;
+  return `${STATION_COOKIE}=${token}; Path=/api/station; HttpOnly; Secure; SameSite=Strict; Max-Age=${String(age)}`;
 }
 
 /** Minimal cookie reader; avoids a dependency for one header. */
@@ -341,6 +350,29 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       });
     }
 
+    const stations = deps.station;
+    if (stations) {
+      // A clinic administrator registers a nursing-station screen (ADR 0008, PROVISIONAL).
+      app.post<{ Body: { name?: unknown } }>(
+        '/api/staff/stations',
+        strictStaff,
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, ['clinic_admin']);
+          const issued = await stations.issuePairing(ctx.clinicId, ctx.staffId, req.body.name);
+          return reply.status(201).send(issued);
+        },
+      );
+      app.post<{ Params: { stationId: string } }>(
+        '/api/staff/stations/:stationId/revoke',
+        strictStaff,
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, ['clinic_admin']);
+          await stations.revoke(ctx.clinicId, ctx.staffId, req.params.stationId);
+          return reply.send({ status: 'ok' });
+        },
+      );
+    }
+
     const reminders = deps.reminders;
     if (reminders) {
       // Hito B (#2): staff-only. Any role of the clinic; the clinic comes from the session.
@@ -390,6 +422,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         },
       );
     }
+  }
+
+  const station = deps.station;
+  if (station) {
+    // The locked console asks one question: how many Bells are pending in MY clinic.
+    // The credential is the station's own (ADR 0008); no staff session is involved.
+    app.post<{ Body: { code?: unknown } }>(
+      '/api/station/pair',
+      {
+        config: { rateLimit: { max: deps.claimRateLimitPerMinute ?? 10, timeWindow: '1 minute' } },
+      },
+      async (req, reply) => {
+        const { token } = await station.pair(req.body.code);
+        return reply.header('set-cookie', stationCookie(token)).send({ status: 'ok' });
+      },
+    );
+    app.get(
+      '/api/station/bells',
+      { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+      async (req, reply) => {
+        const r = await station.pendingBells(readCookie(req.headers.cookie, STATION_COOKIE));
+        if (!r) throw new DomainError('unauthenticated');
+        return reply.header('cache-control', 'no-store').send(r);
+      },
+    );
   }
 
   return app;
