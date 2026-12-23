@@ -48,6 +48,11 @@ export default tseslint.config(
         setInterval: 'readonly',
         clearInterval: 'readonly',
         Date: 'readonly',
+        location: 'readonly',
+        navigator: 'readonly',
+        history: 'readonly',
+        indexedDB: 'readonly',
+        crypto: 'readonly',
       },
     },
     rules: {

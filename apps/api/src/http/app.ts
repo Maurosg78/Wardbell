@@ -14,6 +14,7 @@ import type {
   StaffRole,
   StaffSessionService,
 } from '../staff/staff-session-service.js';
+import { registerCompanionAssets } from './companion-assets.js';
 import { registerSecurityHeaders } from './security-headers.js';
 import { registerStaffConsoleAssets } from './staff-console-assets.js';
 
@@ -29,6 +30,8 @@ export type AppDeps = {
   station?: StationService;
   /** Serve the static staff console pages at /staff (hito B web). */
   staffConsoleAssets?: boolean;
+  /** Serve the static companion pages at /c (companion web app). */
+  companionAssets?: boolean;
   logLevel?: string;
   /** Requests per minute per client address (ASVS V2.4 anti-automation; abuse scenario A7). */
   rateLimitPerMinute?: number;
@@ -137,6 +140,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   if (deps.staffConsoleAssets) registerStaffConsoleAssets(app);
+  if (deps.companionAssets) registerCompanionAssets(app);
 
   const companion = deps.companion;
   if (companion) {

@@ -1,0 +1,409 @@
+// Companion web app (PROVISIONAL, ADR 0009). Vanilla JS, no dependencies, no inline
+// script, and no HTML is ever built from data: every value goes in via textContent.
+// The claim token comes in the URL fragment (never sent to the server) and is removed
+// from the address bar at once. The device key is non-extractable (WebCrypto).
+const app = document.getElementById('app');
+const IS_CLAIM = location.pathname === '/c/claim';
+const REFRESH_MS = 20000;
+const POLL_MS = 8000; // the claim endpoints share a strict per-address limit
+const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+
+const T = {
+  es: {
+    brand: 'WardBell',
+    invalid: 'Este enlace no es válido. Pida a la persona de admisión que se lo vuelva a dar.',
+    claimTitle: 'Avisos de la clínica',
+    claimIntro:
+      'Recibirá avisos sobre dónde está la persona a la que acompaña, por ejemplo «en quirófano» o «en recuperación». Los avisos no contienen información clínica: para eso, hable siempre con el equipo.',
+    claimData:
+      'Se guardará en este teléfono una clave para reconocerlo. Los avisos dejan de estar disponibles unas horas después del alta.',
+    accept: 'He leído esto y quiero recibir los avisos en este teléfono.',
+    start: 'Empezar',
+    working: 'Un momento…',
+    pendingTitle: 'Falta un paso',
+    pendingText: 'Enséñele este código a la persona de admisión para que apruebe este teléfono:',
+    waiting: 'Esperando la aprobación…',
+    closed: 'Este código ha caducado. Pida uno nuevo en admisión.',
+    error: 'No se pudo completar. Inténtelo de nuevo en unos segundos.',
+    busy: 'Hay muchas peticiones. Espere un minuto.',
+    noAccess: 'Este enlace ya no está activo. Si lo necesita, pida un código nuevo en admisión.',
+    updatesFor: 'Avisos para',
+    caseWord: 'Caso',
+    none: 'Todavía no hay avisos. Aparecerán aquí en cuanto el equipo envíe el primero.',
+    lastAt: 'Último aviso a las',
+    place: 'Lugar',
+    delay: 'Retraso',
+    goNow: 'Puede acercarse ahora',
+    earlier: 'Anteriores',
+    note: 'Esto no sustituye a hablar con el equipo. Para noticias o dudas sobre la persona a la que acompaña, acérquese al mostrador o llame al',
+    bellTitle: 'Necesito que me atiendan',
+    bellHelp:
+      'Avisa al equipo de forma silenciosa. Contestarán en cuanto puedan: depende de la capacidad del equipo en ese momento.',
+    bellButton: 'Avisar al equipo',
+    bellPending: 'Aviso enviado a las',
+    bellPending2: 'El equipo lo ha visto en pantalla; seguimos esperando su respuesta.',
+    bellAnswered: 'El equipo ha contestado. Podrá volver a avisar a las',
+    bellCooldown: 'Podrá volver a avisar a las',
+  },
+  en: {
+    brand: 'WardBell',
+    invalid: 'This link is not valid. Ask the admissions desk to give it to you again.',
+    claimTitle: 'Updates from the clinic',
+    claimIntro:
+      'You will get updates about where the person you are with is, for example “in the operating room” or “in recovery”. The updates contain no clinical information: for that, always talk to the team.',
+    claimData:
+      'A key to recognise this phone will be stored on it. Updates stop being available a few hours after discharge.',
+    accept: 'I have read this and want to receive updates on this phone.',
+    start: 'Start',
+    working: 'One moment…',
+    pendingTitle: 'One more step',
+    pendingText: 'Show this code to the admissions desk so they can approve this phone:',
+    waiting: 'Waiting for approval…',
+    closed: 'This code has expired. Ask for a new one at admissions.',
+    error: 'It could not be completed. Please try again in a few seconds.',
+    busy: 'Too many requests. Please wait a minute.',
+    noAccess: 'This link is no longer active. If you need it, ask admissions for a new code.',
+    updatesFor: 'Updates for',
+    caseWord: 'Case',
+    none: 'No updates yet. They will appear here as soon as the team sends the first one.',
+    lastAt: 'Last update at',
+    place: 'Place',
+    delay: 'Delay',
+    goNow: 'You can go there now',
+    earlier: 'Earlier',
+    note: 'This does not replace talking to the team. For news or questions about the person you are with, come to the desk or call',
+    bellTitle: 'I need someone to attend to me',
+    bellHelp:
+      'It alerts the team silently. They will answer as soon as they can: it depends on the team’s capacity at that moment.',
+    bellButton: 'Alert the team',
+    bellPending: 'Alert sent at',
+    bellPending2: 'The team has it on screen; we are still waiting for their answer.',
+    bellAnswered: 'The team has answered. You can alert them again at',
+    bellCooldown: 'You can alert them again at',
+  },
+};
+
+let lang = (navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es';
+const t = (k) => T[lang][k];
+const state = { view: 'loading', timeline: null, error: '', code: '', busy: false };
+let timer = null;
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    credentials: 'same-origin',
+    headers: body ? { 'content-type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error ?? 'error'), { status: res.status });
+  return { status: res.status, data };
+}
+
+const clock = (iso) =>
+  new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'es-ES', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+function top() {
+  const btn = (l, label) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        'aria-pressed': String(lang === l),
+        onclick: () => {
+          lang = l;
+          if (state.view === 'timeline') void loadTimeline();
+          else render();
+        },
+      },
+      label,
+    );
+  return h(
+    'div',
+    { class: 'top' },
+    h('span', { class: 'brand grad' }, t('brand')),
+    h('span', { class: 'langs' }, btn('es', 'ES'), ' ', btn('en', 'EN')),
+  );
+}
+
+/* ---------- claim (QR or invitation link) ---------- */
+
+const DB = 'wardbell-device';
+function saveKey(pair) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('keys');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('keys', 'readwrite');
+      tx.objectStore('keys').put(pair, 'device');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
+async function newDeviceKey() {
+  // Non-extractable: the private part can never leave this browser.
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+    'sign',
+    'verify',
+  ]);
+  const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  await saveKey(pair);
+  return { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y };
+}
+
+// Taken once and removed from the address bar and the history entry.
+const claimToken = IS_CLAIM ? location.hash.slice(1) : '';
+if (IS_CLAIM) history.replaceState(null, '', location.pathname);
+
+const sayError = (e) => (e.status === 429 ? t('busy') : t('error'));
+
+async function startClaim() {
+  state.busy = true;
+  state.error = '';
+  render();
+  try {
+    const devicePublicKey = await newDeviceKey();
+    const { status, data } = await api('POST', '/api/claim/request', {
+      token: claimToken,
+      devicePublicKey,
+      privacyAccepted: true,
+      language: lang,
+      whatsappOptIn: false,
+    });
+    if (status === 200 && data.status === 'linked') {
+      location.replace('/c');
+      return;
+    }
+    state.view = 'pending';
+    state.code = data.shortCode;
+    state.busy = false;
+    render();
+    pollClaim(data.requestSecret);
+  } catch (e) {
+    state.busy = false;
+    state.error = e.status === 404 || e.status === 410 ? t('invalid') : sayError(e);
+    render();
+  }
+}
+
+function pollClaim(requestSecret) {
+  // The secret stays in memory only; a reload asks for a new code.
+  timer = setInterval(async () => {
+    try {
+      const { data } = await api('POST', '/api/claim/poll', { requestSecret });
+      if (data.status === 'linked') {
+        clearInterval(timer);
+        location.replace('/c');
+      }
+    } catch (e) {
+      if (e.status === 410) {
+        clearInterval(timer);
+        state.view = 'closed';
+        render();
+      }
+    }
+  }, POLL_MS);
+}
+
+function claimView() {
+  if (state.view === 'invalid') {
+    return [h('div', { class: 'card' }, t('invalid'))];
+  }
+  if (state.view === 'pending') {
+    return [
+      h(
+        'div',
+        { class: 'card' },
+        h('h1', {}, t('pendingTitle')),
+        h('p', {}, t('pendingText')),
+        h('div', { class: 'code', 'aria-label': state.code.split('').join(' ') }, state.code),
+        h('p', { class: 'muted' }, t('waiting')),
+      ),
+    ];
+  }
+  if (state.view === 'closed') return [h('div', { class: 'card' }, t('closed'))];
+  const box = h('input', { type: 'checkbox', id: 'ok' });
+  const go = h(
+    'button',
+    {
+      class: 'primary',
+      type: 'button',
+      disabled: true,
+      onclick: () => void startClaim(),
+    },
+    state.busy ? t('working') : t('start'),
+  );
+  box.addEventListener('change', () => {
+    go.disabled = !box.checked || state.busy;
+  });
+  return [
+    state.error ? h('div', { class: 'notice', role: 'alert' }, state.error) : null,
+    h(
+      'div',
+      { class: 'card' },
+      h('h1', {}, t('claimTitle')),
+      h('p', {}, t('claimIntro')),
+      h('p', { class: 'muted' }, t('claimData')),
+      h('label', { class: 'check', for: 'ok' }, box, h('span', {}, t('accept'))),
+      go,
+    ),
+  ];
+}
+
+/* ---------- timeline ---------- */
+
+async function loadTimeline(passive) {
+  try {
+    const { data } = await api('GET', '/api/companion/timeline?lang=' + lang);
+    state.timeline = data;
+    state.view = 'timeline';
+    state.error = '';
+    if (!timer) timer = setInterval(() => void loadTimeline(true), REFRESH_MS);
+  } catch (e) {
+    if (e.status === 401) {
+      state.view = 'noaccess';
+      if (timer) clearInterval(timer);
+      timer = null;
+    } else if (!passive) {
+      state.error = sayError(e);
+    }
+  }
+  render();
+}
+
+function entryLines(e) {
+  return [
+    e.place ? h('div', {}, h('strong', {}, t('place') + ': '), e.place) : null,
+    e.placeInfo && e.placeInfo.directions
+      ? h('div', { class: 'muted' }, e.placeInfo.directions)
+      : null,
+    e.placeInfo && e.placeInfo.purpose ? h('div', { class: 'muted' }, e.placeInfo.purpose) : null,
+    e.placeInfo && e.placeInfo.goNow ? h('div', { class: 'go' }, t('goNow')) : null,
+    e.delay ? h('div', {}, h('strong', {}, t('delay') + ': '), e.delay) : null,
+  ];
+}
+
+function bellCard(b) {
+  if (!b || b.state === 'off') return null;
+  const ring = async () => {
+    try {
+      await api('POST', '/api/companion/bell');
+    } catch (e) {
+      state.error = sayError(e);
+    }
+    await loadTimeline(false);
+  };
+  let body;
+  if (b.state === 'pending') {
+    body = [h('p', {}, `${t('bellPending')} ${clock(b.requestedAt)}. ${t('bellPending2')}`)];
+  } else if (b.state === 'answered') {
+    body = [h('p', {}, `${t('bellAnswered')} ${clock(b.availableAt)}.`)];
+  } else {
+    body = [
+      h('p', { class: 'muted' }, t('bellHelp')),
+      h(
+        'button',
+        { class: 'primary', type: 'button', onclick: () => void ring() },
+        t('bellButton'),
+      ),
+    ];
+  }
+  return h('div', { class: 'card' }, h('h2', {}, t('bellTitle')), ...body);
+}
+
+function timelineView() {
+  const tl = state.timeline;
+  const entries = [...tl.entries].reverse();
+  const [cur, ...older] = entries;
+  return [
+    state.error ? h('div', { class: 'notice', role: 'alert' }, state.error) : null,
+    h(
+      'div',
+      {},
+      h('h1', {}, `${t('updatesFor')} `, h('span', { class: 'grad' }, tl.firstName)),
+      h('span', { class: 'pill' }, `${t('caseWord')} ${tl.caseCode}`),
+    ),
+    h('p', {}),
+    cur
+      ? h(
+          'div',
+          { class: 'card now' },
+          h('div', { class: 'muted' }, clock(cur.at)),
+          h('div', { class: 'label' }, cur.label),
+          ...entryLines(cur),
+        )
+      : h('div', { class: 'card' }, t('none')),
+    older.length
+      ? h(
+          'div',
+          { class: 'card' },
+          h('h2', {}, t('earlier')),
+          h(
+            'ul',
+            { class: 'history' },
+            older.map((e) =>
+              h(
+                'li',
+                {},
+                h('span', { class: 'muted' }, clock(e.at) + ' · '),
+                e.label,
+                ...entryLines(e),
+              ),
+            ),
+          ),
+        )
+      : null,
+    bellCard(tl.bell),
+    h(
+      'p',
+      { class: 'muted' },
+      tl.lastUpdateAt ? `${t('lastAt')} ${clock(tl.lastUpdateAt)}. ` : '',
+      t('note') + ' ',
+      h(
+        'a',
+        { class: 'call', href: 'tel:' + tl.clinicPhone.replace(/[^+0-9]/g, '') },
+        tl.clinicPhone,
+      ),
+      '.',
+    ),
+  ];
+}
+
+function render() {
+  let body;
+  if (IS_CLAIM) body = claimView();
+  else if (state.view === 'timeline') body = timelineView();
+  else if (state.view === 'noaccess') body = [h('div', { class: 'card' }, t('noAccess'))];
+  else body = [h('p', { class: 'muted' }, t('working'))];
+  app.replaceChildren(top(), ...body.filter((x) => x !== null && x !== undefined));
+  document.documentElement.lang = lang;
+}
+
+if (IS_CLAIM) {
+  state.view = TOKEN_RE.test(claimToken) ? 'claim' : 'invalid';
+  render();
+} else {
+  render();
+  void loadTimeline(false);
+}
