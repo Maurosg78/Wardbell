@@ -10,10 +10,12 @@ CREATE TABLE station (
   pairing_hash       bytea UNIQUE CHECK (octet_length(pairing_hash) = 32),
   pairing_expires_at timestamptz,
   token_hash         bytea UNIQUE CHECK (octet_length(token_hash) = 32),
+  token_expires_at   timestamptz,
   created_by         uuid NOT NULL REFERENCES staff_user(id),
   created_at         timestamptz NOT NULL DEFAULT now(),
   paired_at          timestamptz,
   revoked_at         timestamptz,
+  CONSTRAINT station_token_pair CHECK ((token_hash IS NULL) = (token_expires_at IS NULL)),
   CONSTRAINT station_pairing_pair CHECK ((pairing_hash IS NULL) = (pairing_expires_at IS NULL))
 );
 CREATE INDEX station_clinic_idx ON station (clinic_id);

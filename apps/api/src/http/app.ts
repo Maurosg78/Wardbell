@@ -7,7 +7,7 @@ import type { ClaimService } from '../claims/claim-service.js';
 import type { CompanionService } from '../companion/companion-service.js';
 import type { Db } from '../db/pool.js';
 import { DomainError } from '../domain-errors.js';
-import type { StationService } from '../station/station-service.js';
+import { STATION_POLICY, type StationService } from '../station/station-service.js';
 import type { ReminderService } from '../reminders/reminder-service.js';
 import type {
   StaffContext,
@@ -39,7 +39,6 @@ export type AppDeps = {
 export const SESSION_COOKIE = 'wb_session';
 export const STAFF_COOKIE = 'wb_staff';
 export const STATION_COOKIE = 'wb_station';
-const STATION_COOKIE_DAYS = 90;
 
 /** Roles that may create a case (D-030) and approve a companion's phone (PROVISIONAL). */
 const CASE_CREATORS: readonly StaffRole[] = ['admission', 'clinic_admin'];
@@ -71,7 +70,7 @@ export function staffCookie(token: string, clear = false): string {
 
 /** Station cookie: its own name and path; it opens one read and nothing else (ADR 0008). */
 export function stationCookie(token: string): string {
-  const age = STATION_COOKIE_DAYS * 86_400;
+  const age = STATION_POLICY.tokenDays * 86_400;
   return `${STATION_COOKIE}=${token}; Path=/api/station; HttpOnly; Secure; SameSite=Strict; Max-Age=${String(age)}`;
 }
 

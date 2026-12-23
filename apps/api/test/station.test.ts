@@ -203,6 +203,31 @@ describe('station credential', () => {
     expect((await pair('garbage')).statusCode).toBe(401);
   });
 
+  it('the server expires the credential after its lifetime, even if a client keeps presenting it', async () => {
+    const st = await pairedStation();
+    expect((await bells(st.cookie)).statusCode).toBe(200);
+    const day = 86_400_000;
+    clock = new Date(clock.getTime() + (STATION_POLICY.tokenDays - 1) * day);
+    expect((await bells(st.cookie)).statusCode).toBe(200); // still inside the lifetime
+    clock = new Date(clock.getTime() + 2 * day);
+    expect((await bells(st.cookie)).statusCode).toBe(401); // past it: refused by the server
+    // The cookie lifetime follows the same policy constant.
+    const raw = await app.inject({
+      method: 'POST',
+      url: '/api/staff/stations',
+      headers: { cookie: await staffCookie(mine.staffId) },
+      payload: { name: 'Puesto 3' },
+    });
+    const paired = await app.inject({
+      method: 'POST',
+      url: '/api/station/pair',
+      payload: { code: raw.json<{ code: string }>().code },
+    });
+    expect(String(paired.headers['set-cookie'])).toContain(
+      `Max-Age=${String(STATION_POLICY.tokenDays * 86_400)}`,
+    );
+  });
+
   it('revoking takes effect at once and only for the administrator’s own clinic', async () => {
     const st = await pairedStation();
     const foreignAdmin = await staffCookie(other.staffId);

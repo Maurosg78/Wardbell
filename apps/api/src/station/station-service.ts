@@ -13,7 +13,8 @@ import { DomainError } from '../domain-errors.js';
  * clinic. Like every cookie bearer it is accepted for the prototype only; the
  * device-key proof of possession is still pending.
  */
-export const STATION_POLICY = Object.freeze({ pairingMinutes: 15 });
+/** PROVISIONAL. The server enforces `tokenDays`; the cookie's Max-Age is only a courtesy to the browser. */
+export const STATION_POLICY = Object.freeze({ pairingMinutes: 15, tokenDays: 90 });
 
 export type StationDeps = { db: Db; audit: AuditLog; now?: () => Date };
 
@@ -74,9 +75,14 @@ export class StationService {
       if (!row) throw new DomainError('unauthenticated');
       const token = newSecretToken();
       await tx.query(
-        `UPDATE station SET token_hash = $2, pairing_hash = NULL, pairing_expires_at = NULL,
-                paired_at = $3 WHERE id = $1`,
-        [row.id, hashToken(token), now],
+        `UPDATE station SET token_hash = $2, token_expires_at = $4, pairing_hash = NULL,
+                pairing_expires_at = NULL, paired_at = $3 WHERE id = $1`,
+        [
+          row.id,
+          hashToken(token),
+          now,
+          new Date(now.getTime() + STATION_POLICY.tokenDays * 86_400_000),
+        ],
       );
       await this.#d.audit.record(tx, { clinicId: row.clinic_id, type: 'station.paired' });
       return { token };
@@ -91,8 +97,8 @@ export class StationService {
   async pendingBells(token: string | undefined): Promise<{ pending: number } | null> {
     if (!isWellFormedToken(token)) return null;
     const s = await this.#d.db.query<{ clinic_id: string }>(
-      'SELECT clinic_id FROM station WHERE token_hash = $1 AND revoked_at IS NULL',
-      [hashToken(token)],
+      'SELECT clinic_id FROM station WHERE token_hash = $1 AND revoked_at IS NULL AND token_expires_at > $2',
+      [hashToken(token), this.#now()],
     );
     const station = s.rows[0];
     if (!station) return null;
@@ -114,7 +120,7 @@ export class StationService {
       );
       if (admin.rowCount !== 1) throw new DomainError('forbidden');
       const r = await tx.query(
-        `UPDATE station SET revoked_at = $3, token_hash = NULL, pairing_hash = NULL, pairing_expires_at = NULL
+        `UPDATE station SET revoked_at = $3, token_hash = NULL, token_expires_at = NULL, pairing_hash = NULL, pairing_expires_at = NULL
           WHERE id = $1 AND clinic_id = $2 AND revoked_at IS NULL`,
         [stationId, clinicId, this.#now()],
       );
