@@ -208,7 +208,7 @@ describe('hito B #5: test message at registration', () => {
       headers: { cookie },
     });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toEqual({ result: 'sent' });
+    expect(ok.json()).toEqual({ result: 'sent', channel: 'fake' });
 
     const failing: Notifier = {
       channel: 'fake',

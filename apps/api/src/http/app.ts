@@ -306,7 +306,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             });
           }
         }
-        return reply.status(201).send({ ...created, invites });
+        return reply.status(201).send({ ...created, invites, channel: claims?.channel });
       });
     }
 
@@ -433,7 +433,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         async (req, reply) => {
           const ctx = await requireStaff(req.headers.cookie, CASE_CREATORS);
           const result = await claims.sendInvite(ctx.clinicId, ctx.staffId, req.params.contactId);
-          return reply.send({ result });
+          return reply.send({ result, channel: claims.channel });
         },
       );
 

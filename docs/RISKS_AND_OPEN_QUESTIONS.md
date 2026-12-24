@@ -128,3 +128,5 @@ Probabilidad e impacto: Alta / Media / Baja (estimación inicial, sin datos).
 | 2026-12-20 | 0.7 | Nuevo R-18: la purga criptográfica no cubre copias de seguridad si la clave vive en la misma base de datos. |
 | 2026-12-20 | 0.8 | Nuevas Q-27 (audio, foto y vídeo), Q-28 (datos de la ficha de ingreso e integración con el sistema de la clínica, choca con D-001) y Q-29 (quién envía cada estado). Q-07 remite a D-006. |
 | 2026-12-22 | 0.9 | Q-28 cerrada por D-030: el piloto va sin EMR. |
+
+**Q-31 · addenda (24-dic, revisión por pares del PR 11).** (a) Antes de datos reales hay que cerrar con el DPD cómo se presenta y se registra la aceptación del acompañante: hoy el navegador envía `privacyAccepted: true` al pulsar «Sí, quiero recibirlos», sin un aviso completo con la información que prevé el proyecto; la pantalla ya no dice que los avisos «no contienen información clínica» (revelan que la persona recibe atención sanitaria). (b) La retirada inmediata solo existe en la consola para casos abiertos; en casos cerrados el acceso caduca solo. Falta decidir si hace falta una vía operativa para cerrados. (c) El envío es simulado (`FakeNotifier`) y la consola lo indica.

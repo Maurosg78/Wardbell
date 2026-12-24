@@ -17,7 +17,7 @@ const T = {
     inviteIntro:
       'una persona le ha designado para seguir por SMS su procedimiento actual. ¿Quiere recibir los mensajes?',
     inviteNotice:
-      'Recibirá avisos de la clínica sobre dónde está esa persona. No contienen información clínica: para eso, hable siempre con el equipo.',
+      'Recibirá avisos de la clínica sobre dónde está esa persona en su atención. Aun siendo avisos sencillos, revelan que recibe atención sanitaria: trátelos con discreción. Para cualquier tema clínico, hable siempre con el equipo.',
     nameLabel: 'Nombre de pila de la persona a la que acompaña',
     yes: 'Sí, quiero recibirlos',
     no: 'No',
@@ -27,7 +27,7 @@ const T = {
     declined: 'Hecho. No recibirá avisos y este enlace ya no funciona.',
     claimTitle: 'Avisos de la clínica',
     claimIntro:
-      'Recibirá avisos sobre dónde está la persona a la que acompaña, por ejemplo «en quirófano» o «en recuperación». Los avisos no contienen información clínica: para eso, hable siempre con el equipo.',
+      'Recibirá avisos sobre dónde está la persona a la que acompaña, por ejemplo «en quirófano» o «en recuperación». Son avisos sencillos, sin diagnósticos, pero revelan que esa persona recibe atención sanitaria: trátelos con discreción. Para cualquier tema clínico, hable siempre con el equipo.',
     claimData:
       'Se guardará en este teléfono una clave para reconocerlo. Los avisos dejan de estar disponibles unas horas después del alta.',
     accept: 'He leído esto y quiero recibir los avisos en este teléfono.',
@@ -71,7 +71,7 @@ const T = {
     inviteIntro:
       'a person has named you to follow their current procedure by SMS. Do you want to receive the messages?',
     inviteNotice:
-      'You will receive updates from the clinic about where that person is. They contain no clinical information: for that, always talk to the team.',
+      'You will receive updates from the clinic about where that person is. They are simple notices, but they reveal that the person is receiving healthcare: please treat them discreetly. For anything clinical, always talk to the team.',
     nameLabel: 'First name of the person you are with',
     yes: 'Yes, I want to receive them',
     no: 'No',
@@ -81,7 +81,7 @@ const T = {
     declined: 'Done. You will not receive updates and this link no longer works.',
     claimTitle: 'Updates from the clinic',
     claimIntro:
-      'You will get updates about where the person you are with is, for example “in the operating room” or “in recovery”. The updates contain no clinical information: for that, always talk to the team.',
+      'You will get updates about where the person you are with is, for example “in the operating room” or “in recovery”. They are simple notices with no diagnoses, but they reveal that the person is receiving healthcare: please treat them discreetly. For anything clinical, always talk to the team.',
     claimData:
       'A key to recognise this phone will be stored on it. Updates stop being available a few hours after discharge.',
     accept: 'I have read this and want to receive updates on this phone.',

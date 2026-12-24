@@ -14,6 +14,7 @@ const state = {
   form: 'login',
   stationPending: null, // null = this screen is not paired; otherwise the clinic's pending Bells
   adm: null, // new-case flow: { step: 'form' | 'patient' | 'done', ... } (ADR 0010)
+  channel: '', // 'fake' while messages are simulated (prototype)
   resend: {}, // contactId -> 'sent' | 'failed' after Admission sends a new link
   withdrawing: null, // contact whose withdrawal awaits the second press
   pendingRender: false, // a refresh arrived while somebody was typing
@@ -700,7 +701,7 @@ function patientScreen() {
     h(
       'p',
       { class: 'muted' },
-      'Es voluntario y no afecta a su atención. Puede retirarlo cuando quiera pidiéndoselo al personal de Admisión o del mostrador, que lo hace al momento. No se borrará lo que esa persona ya haya visto.',
+      'Es voluntario y no afecta a su atención. Mientras el caso siga abierto, puede retirarlo pidiéndoselo al personal de Admisión o del mostrador, que lo hace al momento; cuando el caso se cierra, el acceso caduca solo. No se borrará lo que esa persona ya haya visto.',
     ),
     h(
       'p',
@@ -762,6 +763,7 @@ async function authorise() {
         };
       }),
     });
+    state.channel = a.result.channel ?? state.channel;
     a.step = 'done';
     state.selected = a.result.caseId;
   } catch (e) {
@@ -777,6 +779,7 @@ async function resend(contactId) {
   try {
     const r = await api('POST', `/api/staff/contacts/${contactId}/invite`, {});
     state.resend[contactId] = r.result;
+    state.channel = r.channel ?? state.channel;
   } catch (e) {
     state.resend[contactId] = 'failed';
     state.error = say(e);
@@ -793,7 +796,10 @@ function doneScreen() {
     h(
       'p',
       {},
-      'Cada persona recibe un SMS neutro con un enlace. Su móvil queda vinculado cuando abre el enlace y escribe el nombre de pila del paciente.',
+      (state.channel === 'fake'
+        ? 'SIMULACIÓN (prototipo): no se ha enviado ningún SMS real. '
+        : '') +
+        'Cada persona recibe un SMS neutro con un enlace. Su móvil queda vinculado cuando abre el enlace y escribe el nombre de pila del paciente.',
     ),
     h(
       'ul',
@@ -806,7 +812,11 @@ function doneScreen() {
           'li',
           {},
           c.name.trim() + ': ',
-          now === 'sent' ? 'enlace enviado.' : 'no se pudo enviar el enlace. ',
+          now === 'sent'
+            ? state.channel === 'fake'
+              ? 'enlace simulado (no enviado).'
+              : 'enlace enviado.'
+            : 'no se pudo enviar el enlace. ',
           now === 'sent'
             ? null
             : h('button', { type: 'button', onclick: () => void resend(id) }, 'Reintentar'),

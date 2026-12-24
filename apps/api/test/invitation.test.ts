@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DomainError } from '../src/domain-errors.js';
 import { AuditLog } from '../src/audit/audit.js';
 import { CaseService } from '../src/cases/case-service.js';
 import { CLAIM_POLICY, ClaimService } from '../src/claims/claim-service.js';
@@ -147,6 +148,38 @@ describe('invitation by SMS', () => {
     const snap = await consoleSvc.snapshot({ clinicId, staffId, role: 'admission' } as never);
     const contact = snap.cases.flatMap((c) => c.contacts).find((c) => c.contactId === contactId);
     expect(contact?.status).toBe('declined');
+  });
+
+  it('a link that outlives a "No" is useless: the token check refuses declined contacts', async () => {
+    const { token, contactId } = await invited();
+    // What a lost race would leave behind: a live link on a contact who said no.
+    await db.query('UPDATE contact SET declined_at = now() WHERE id = $1', [contactId]);
+    expect((await request(token, 'Francisco')).statusCode).toBe(404);
+    expect((await post('/api/claim/info', { token })).statusCode).toBe(404);
+    expect((await post('/api/claim/decline', { token })).statusCode).toBe(404);
+  });
+
+  it('serialises "send a new link" with "No": no open link survives a decline', async () => {
+    for (let i = 0; i < 12; i += 1) {
+      const { token, contactId } = await invited();
+      const [declined, resent] = await Promise.allSettled([
+        post('/api/claim/decline', { token }),
+        claims.sendInvite(clinicId, staffId, contactId),
+      ]);
+      // Either order is fine; a deadlock or a server error is not.
+      expect(declined.status).toBe('fulfilled');
+      expect([200, 404]).toContain(
+        (declined as PromiseFulfilledResult<{ statusCode: number }>).value.statusCode,
+      );
+      if (resent.status === 'rejected') expect(resent.reason).toBeInstanceOf(DomainError);
+      const c = await db.query<{ declined_at: Date | null; open: number }>(
+        `SELECT declined_at,
+                (SELECT count(*)::int FROM claim_token WHERE contact_id = $1 AND state IN ('issued','pending_approval')) AS open
+           FROM contact WHERE id = $1`,
+        [contactId],
+      );
+      if (c.rows[0]!.declined_at) expect(c.rows[0]!.open).toBe(0);
+    }
   });
 
   it('lets Admission send a new link after three wrong names (that was not a "No")', async () => {

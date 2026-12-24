@@ -209,6 +209,11 @@ export class ClaimService {
    * name) or QR (shows the short code). POST so a link preview never reaches it; the same
    * 404 for every unusable token (A7).
    */
+  /** The channel messages leave through ('fake' in the prototype: nothing is really sent). */
+  get channel(): 'fake' | 'sms' | 'whatsapp' {
+    return this.#d.notifier.channel;
+  }
+
   async info(token: unknown): Promise<{ kind: 'invite' | 'qr'; clinicName?: string }> {
     if (!isWellFormedToken(token)) throw new DomainError('not_found');
     return withTransaction(this.#d.db, async (tx) => {
@@ -234,11 +239,16 @@ export class ClaimService {
 
   /** Cancels the invitation and leaves a note for Admission. Failed attempts stay recorded. */
   async #close(tx: Tx, t: TokenRow, kind: 'declined' | 'name_failed'): Promise<void> {
-    await tx.query(`UPDATE claim_token SET state = 'cancelled' WHERE id = $1`, [t.id]);
+    // Every open link of this person, not just the one that arrived.
+    await tx.query(
+      `UPDATE claim_token SET state = 'cancelled'
+        WHERE contact_id = $1 AND state IN ('issued', 'pending_approval')`,
+      [t.contact_id],
+    );
     await tx.query(
       `UPDATE claim_request SET state = 'rejected', decided_at = $2
-        WHERE claim_token_id = $1 AND state = 'pending'`,
-      [t.id, this.#now()],
+        WHERE state = 'pending' AND claim_token_id IN (SELECT id FROM claim_token WHERE contact_id = $1)`,
+      [t.contact_id, this.#now()],
     );
     if (kind === 'declined') {
       await tx.query('UPDATE contact SET declined_at = $2 WHERE id = $1', [
@@ -482,10 +492,21 @@ export class ClaimService {
   }
 
   async #liveToken(tx: Tx, token: string): Promise<TokenRow> {
-    const r = await tx.query<TokenRow & { authorized: boolean; contact_active: boolean }>(
+    // Lock order everywhere: the contact first, then its tokens (as #issue does). That
+    // serialises "send a new link" with "No" and avoids a deadlock between them.
+    const owner = await tx.query<{ contact_id: string }>(
+      'SELECT contact_id FROM claim_token WHERE token_hash = $1',
+      [hashToken(token)],
+    );
+    const contactId = owner.rows[0]?.contact_id;
+    if (contactId) await tx.query('SELECT 1 FROM contact WHERE id = $1 FOR UPDATE', [contactId]);
+    const r = await tx.query<
+      TokenRow & { authorized: boolean; contact_active: boolean; declined: boolean }
+    >(
       `SELECT t.id, t.case_id, c.clinic_id, t.contact_id, t.kind, t.state, t.expires_at,
               EXISTS (SELECT 1 FROM patient_authorization a WHERE a.case_id = c.id AND a.revoked_at IS NULL) AS authorized,
-              (ct.removed_at IS NULL) AS contact_active
+              (ct.removed_at IS NULL) AS contact_active,
+              (ct.declined_at IS NOT NULL) AS declined
          FROM claim_token t
          JOIN patient_case c ON c.id = t.case_id
          JOIN contact ct ON ct.id = t.contact_id
@@ -498,7 +519,8 @@ export class ClaimService {
       (t.state === 'issued' || (t.state === 'pending_approval' && t.kind === 'qr')) &&
       t.expires_at > this.#now() &&
       t.authorized &&
-      t.contact_active;
+      t.contact_active &&
+      !t.declined; // a "No" outlives any link that was still around
     // One answer for every failure: no oracle on which tokens exist (A7).
     if (!usable) throw new DomainError('not_found');
     return t;
