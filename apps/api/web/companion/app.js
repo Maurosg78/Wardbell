@@ -15,7 +15,7 @@ const T = {
     invalid: 'Este enlace no es válido. Pida a la persona de admisión que se lo vuelva a dar.',
     inviteTitle: 'Invitación para recibir avisos',
     inviteIntro:
-      'Una persona ha pedido que usted reciba avisos de una clínica sobre alguien a quien acompaña. ¿Quiere recibirlos?',
+      'una persona le ha designado como acompañante para recibir actualizaciones sobre su procedimiento actual por WhatsApp o SMS. ¿Quiere recibirlas?',
     inviteNotice:
       'Recibirá avisos de la clínica sobre dónde está esa persona. No contienen información clínica: para eso, hable siempre con el equipo.',
     nameLabel: 'Nombre de pila de la persona a la que acompaña',
@@ -69,7 +69,7 @@ const T = {
     invalid: 'This link is not valid. Ask the admissions desk to give it to you again.',
     inviteTitle: 'Invitation to receive updates',
     inviteIntro:
-      'Someone has asked that you receive updates from a clinic about a person you are with. Do you want to receive them?',
+      'someone has named you as a companion to receive updates about their current procedure by WhatsApp or SMS. Do you want to receive them?',
     inviteNotice:
       'You will receive updates from the clinic about where that person is. They contain no clinical information: for that, always talk to the team.',
     nameLabel: 'First name of the person you are with',
@@ -131,6 +131,7 @@ const state = {
   stale: false, // the last refresh failed; the screen shows the previous data
   fetchedAt: null, // when the data on screen was fetched
   actionError: false, // the last alert to the team failed; stays until the next attempt
+  clinic: '', // clinic that designated the person (invitation screen)
   kind: null, // 'invite' or 'qr', asked to the server before showing a claim screen
   name: '', // what the person typed as the patient's first name (invitation)
   attemptsLeft: null, // after a wrong name
@@ -289,6 +290,7 @@ async function loadClaimKind() {
   try {
     const { data } = await api('POST', '/api/claim/info', { token: claimToken });
     state.kind = data.kind;
+    state.clinic = data.clinicName ?? '';
     state.view = 'claim';
   } catch (e) {
     if (e.status === 404 || e.status === 410) state.view = 'invalid';
@@ -299,6 +301,12 @@ async function loadClaimKind() {
     }
   }
   render();
+}
+
+// "Clínica X: una persona le ha designado…"; without a clinic name the sentence starts with a capital.
+function inviteIntro() {
+  const text = t('inviteIntro');
+  return state.clinic ? `${state.clinic}: ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function inviteView() {
@@ -334,7 +342,7 @@ function inviteView() {
       'div',
       { class: 'card' },
       h('h1', {}, t('inviteTitle')),
-      h('p', {}, t('inviteIntro')),
+      h('p', {}, inviteIntro()),
       h('p', { class: 'muted' }, t('inviteNotice')),
       h('p', { class: 'muted' }, t('claimData')),
       h('label', { for: 'pname' }, t('nameLabel')),

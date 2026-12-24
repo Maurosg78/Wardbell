@@ -142,8 +142,14 @@ describe('invitation by SMS', () => {
 
   it('tells the page which screen to show without consuming the token', async () => {
     const { token } = await invited();
-    expect((await post('/api/claim/info', { token })).json()).toEqual({ kind: 'invite' });
-    expect((await post('/api/claim/info', { token })).json()).toEqual({ kind: 'invite' });
+    expect((await post('/api/claim/info', { token })).json()).toEqual({
+      kind: 'invite',
+      clinicName: 'Clínica Ficticia',
+    });
+    expect((await post('/api/claim/info', { token })).json()).toEqual({
+      kind: 'invite',
+      clinicName: 'Clínica Ficticia',
+    });
     expect((await post('/api/claim/info', { token: 'x' })).statusCode).toBe(404);
   });
 

@@ -156,11 +156,16 @@ afterEach(() => {
 describe('companion invitation screen', () => {
   it('asks what kind of link it is with POST and shows one screen with a name field', async () => {
     await boot((c) =>
-      c.url.endsWith('/info') ? { status: 200, body: { kind: 'invite' } } : { status: 404 },
+      c.url.endsWith('/info')
+        ? { status: 200, body: { kind: 'invite', clinicName: 'Clínica Ficticia' } }
+        : { status: 404 },
     );
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['POST /api/claim/info']);
     expect(replaceState).toHaveBeenCalled(); // the token leaves the address bar
     expect(root.text()).toContain('Invitación para recibir avisos');
+    expect(root.text()).toContain(
+      'Clínica Ficticia: una persona le ha designado como acompañante para recibir actualizaciones sobre su procedimiento actual por WhatsApp o SMS. ¿Quiere recibirlas?',
+    );
     expect(root.text()).toContain('Nombre de pila de la persona a la que acompaña');
     expect(root.text()).not.toMatch(/Lucía|clínica de|quirófano/);
     root.button('Sí, quiero recibirlos');
@@ -169,7 +174,8 @@ describe('companion invitation screen', () => {
 
   it('keeps "Sí" disabled until a name is typed and sends it with the request', async () => {
     await boot((c) => {
-      if (c.url.endsWith('/info')) return { status: 200, body: { kind: 'invite' } };
+      if (c.url.endsWith('/info'))
+        return { status: 200, body: { kind: 'invite', clinicName: 'Clínica Ficticia' } };
       return { status: 200, body: { status: 'linked' } };
     });
     const yes = root.button('Sí, quiero recibirlos') as unknown as { disabled: boolean } & El;
@@ -190,7 +196,7 @@ describe('companion invitation screen', () => {
   it('shows "no coincide" and the attempts left without ever saying how close it was', async () => {
     await boot((c) =>
       c.url.endsWith('/info')
-        ? { status: 200, body: { kind: 'invite' } }
+        ? { status: 200, body: { kind: 'invite', clinicName: 'Clínica Ficticia' } }
         : { status: 200, body: { status: 'name_mismatch', attemptsLeft: 2 } },
     );
     typeName('Luis');
@@ -206,7 +212,7 @@ describe('companion invitation screen', () => {
   it('closes with a clear message after the third miss', async () => {
     await boot((c) =>
       c.url.endsWith('/info')
-        ? { status: 200, body: { kind: 'invite' } }
+        ? { status: 200, body: { kind: 'invite', clinicName: 'Clínica Ficticia' } }
         : { status: 200, body: { status: 'blocked' } },
     );
     typeName('Luis');
@@ -219,7 +225,7 @@ describe('companion invitation screen', () => {
   it('"No" needs no typing, tells the server and confirms', async () => {
     await boot((c) =>
       c.url.endsWith('/info')
-        ? { status: 200, body: { kind: 'invite' } }
+        ? { status: 200, body: { kind: 'invite', clinicName: 'Clínica Ficticia' } }
         : { status: 200, body: {} },
     );
     root.button('No').listeners.get('click')!({});

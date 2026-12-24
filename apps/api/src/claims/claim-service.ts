@@ -209,11 +209,17 @@ export class ClaimService {
    * name) or QR (shows the short code). POST so a link preview never reaches it; the same
    * 404 for every unusable token (A7).
    */
-  async info(token: unknown): Promise<{ kind: 'invite' | 'qr' }> {
+  async info(token: unknown): Promise<{ kind: 'invite' | 'qr'; clinicName?: string }> {
     if (!isWellFormedToken(token)) throw new DomainError('not_found');
     return withTransaction(this.#d.db, async (tx) => {
       const t = await this.#liveToken(tx, token);
-      return { kind: t.kind };
+      if (t.kind !== 'invite') return { kind: t.kind };
+      // Mauricio (24-dic): the screen names the clinic that designated the person. The
+      // patient's name stays hidden until the contact types it.
+      const c = await tx.query<{ name: string }>('SELECT name FROM clinic WHERE id = $1', [
+        t.clinic_id,
+      ]);
+      return { kind: t.kind, clinicName: c.rows[0]?.name ?? '' };
     });
   }
 
