@@ -13,6 +13,16 @@ export const NEUTRAL_TEXT: Readonly<Record<Language, string>> = Object.freeze({
   en: 'WardBell: you have a new update.',
 });
 
+/**
+ * First message to a contact the patient named (ADR 0010). Still neutral: no name of the
+ * patient, clinic or procedure, so a wrong number learns nothing and a locked screen shows
+ * nothing sensitive. The link carries the one-use token in its fragment.
+ */
+export const INVITE_TEXT: Readonly<Record<Language, string>> = Object.freeze({
+  es: 'WardBell: tiene una invitación para recibir avisos. Ábrala aquí:',
+  en: 'WardBell: you have an invitation to receive updates. Open it here:',
+});
+
 export type OutboundMessage = Readonly<{
   to: string;
   language: Language;

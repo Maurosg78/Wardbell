@@ -13,7 +13,14 @@ const state = {
   locked: false,
   form: 'login',
   stationPending: null, // null = this screen is not paired; otherwise the clinic's pending Bells
+  adm: null, // new-case flow: { step: 'form' | 'patient' | 'done', ... } (ADR 0010)
+  channel: '', // 'fake' while messages are simulated (prototype)
+  resend: {}, // contactId -> 'sent' | 'failed' after Admission sends a new link
+  withdrawing: null, // contact whose withdrawal awaits the second press
+  pendingRender: false, // a refresh arrived while somebody was typing
 };
+const AUTH_TEXT_VERSION = 'v0.2-borrador'; // the wording below; the DPO must approve it
+const MAX_CONTACTS = 3; // D-017
 let timer = null;
 let stationTimer = null;
 
@@ -59,9 +66,18 @@ function clock(iso) {
   return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
+const typing = () => {
+  const el = document.activeElement;
+  return !!el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && app.contains(el);
+};
+
 async function load(passive) {
+  const before = JSON.stringify(state.snap);
   try {
-    state.snap = await api('GET', '/api/staff/console' + (passive ? '?passive=1' : ''));
+    const fresh = await api('GET', '/api/staff/console' + (passive ? '?passive=1' : ''));
+    // A reply that arrives while the tablet is with the patient is thrown away.
+    if (state.adm?.step === 'patient') return;
+    state.snap = fresh;
     state.locked = false;
     stopStation();
     if (state.selected && !state.snap.cases.some((c) => c.caseId === state.selected)) {
@@ -77,6 +93,13 @@ async function load(passive) {
     } else if (!passive) {
       state.error = say(e);
     }
+  }
+  // A refresh that brings nothing new, or arrives while someone types, does not redraw:
+  // a redraw would take the cursor away (and the patient's tablet screen must not flicker).
+  if (passive && state.snap && JSON.stringify(state.snap) === before) return;
+  if (passive && typing()) {
+    state.pendingRender = true;
+    return;
   }
   render();
 }
@@ -392,6 +415,7 @@ function casePanel() {
           `Campana pendiente desde las ${clock(bell.requestedAt)} (${bell.minutesPending} min)${bell.escalated ? ' · también en el mostrador' : ''}. Sin sonido; sigue hasta que enfermería conteste con un estado.`,
         )
       : null,
+    contactsSection(c),
     canSend ? null : h('p', { class: 'muted' }, 'Su rol no envía estados.'),
     h('div', { class: 'statuses' }, buttons),
     h('label', { for: 'place' }, 'Lugar (opcional)'),
@@ -425,61 +449,531 @@ function casePanel() {
   );
 }
 
-function newCaseForm() {
-  if (!['admission', 'clinic_admin'].includes(state.snap.role)) return null;
+/* ---------- new case: Admission types, the PATIENT authorises (ADR 0010, PROVISIONAL) ---------- */
+
+const blankContact = () => ({ name: '', knownAs: '', prefix: '+34', phone: '', language: 'es' });
+const newAdm = () => ({
+  step: 'form',
+  firstName: '',
+  lastInitial: '',
+  contacts: [blankContact()],
+  busy: false,
+  result: null,
+});
+const digits = (v) => v.replace(/\D/g, '');
+const fullPhone = (c) => '+' + digits(c.prefix) + digits(c.phone);
+const prettyPhone = (c) =>
+  '+' + digits(c.prefix) + ' ' + (digits(c.phone).match(/.{1,3}/g) ?? []).join(' ');
+// +34 mobiles start with 6 or 7; a landline would never get the text message.
+const looksLandline = (c) => digits(c.prefix) === '34' && !/^[67]/.test(digits(c.phone));
+const phoneOk = (c) => /^\+[1-9]\d{7,14}$/.test(fullPhone(c)) && /^\d{1,3}$/.test(digits(c.prefix));
+const NAME_RE = /^\p{L}[\p{L}' .-]*$/u;
+
+function admissionProblem(a) {
+  if (!/^\p{L}[\p{L}' -]*$/u.test(a.firstName.trim()))
+    return 'Falta el nombre de pila del paciente.';
+  if (!/^\p{Lu}$/u.test(a.lastInitial.trim().toUpperCase()))
+    return 'Falta la inicial del primer apellido.';
+  for (const c of a.contacts) {
+    if (!NAME_RE.test(c.name.trim())) return 'Cada persona necesita un nombre.';
+    if (!phoneOk(c)) return 'Revise el teléfono de ' + (c.name.trim() || 'cada persona') + '.';
+  }
+  if (new Set(a.contacts.map(fullPhone)).size !== a.contacts.length)
+    return 'Hay un teléfono repetido.';
+  return '';
+}
+
+function bound(label, id, value, onInput, opts = {}) {
+  const input = h('input', {
+    id,
+    type: opts.type ?? 'text',
+    autocomplete: 'off',
+    maxlength: opts.max ?? 80,
+    inputmode: opts.inputmode,
+    value,
+  });
+  input.addEventListener('input', () => onInput(input.value));
+  return h('div', {}, h('label', { for: id }, label), input);
+}
+
+function admissionForm() {
+  const a = state.adm;
+  const rerender = () => render();
   return h(
     'form',
     {
       class: 'card',
-      onsubmit: async (ev) => {
+      onsubmit: (ev) => {
         ev.preventDefault();
-        const d = Object.fromEntries(new FormData(ev.target));
-        try {
-          state.error = '';
-          const created = await api('POST', '/api/staff/cases', {
-            firstName: d.firstName,
-            lastInitial: d.lastInitial.toUpperCase(),
-            authorization: { grantedBy: d.grantedBy, textVersion: 'v0.1' },
-            contacts: [
-              { phone: d.phone.replace(/\s+/g, ''), role: 'primary', language: d.language },
-            ],
-          });
-          ev.target.reset();
-          state.selected = created.caseId;
-          await load(false);
-        } catch (e) {
-          state.error = say(e);
-          render();
-        }
+        const problem = admissionProblem(a);
+        state.error = problem;
+        if (!problem) enterPatientStep();
+        else render();
       },
     },
     h('h2', {}, 'Nuevo caso'),
-    field('Nombre de pila del paciente', 'firstName', { max: 40 }),
-    field('Inicial del primer apellido', 'lastInitial', { max: 1 }),
-    field('Quién autoriza (paciente, o persona con permiso)', 'grantedBy', { max: 80 }),
-    field('Teléfono del acompañante principal (+34…)', 'phone', {
-      type: 'tel',
-      inputmode: 'tel',
-      max: 16,
+    bound('Nombre de pila del paciente', 'adm-first', a.firstName, (v) => (a.firstName = v), {
+      max: 40,
     }),
-    h('label', { for: 'language' }, 'Idioma del acompañante'),
-    h(
-      'select',
-      { id: 'language', name: 'language' },
-      h('option', { value: 'es' }, 'Español'),
-      h('option', { value: 'en' }, 'English'),
-    ),
+    bound('Inicial del primer apellido', 'adm-initial', a.lastInitial, (v) => (a.lastInitial = v), {
+      max: 1,
+    }),
+    h('h3', {}, 'A quién informar'),
+    ...a.contacts.map((c, i) => {
+      const n = String(i);
+      return h(
+        'fieldset',
+        { class: 'contact' },
+        h('legend', {}, i === 0 ? 'Contacto principal' : 'Otra persona'),
+        bound('Nombre', 'adm-name-' + n, c.name, (v) => (c.name = v)),
+        h(
+          'div',
+          { class: 'phone' },
+          bound('Prefijo', 'adm-prefix-' + n, c.prefix, (v) => (c.prefix = v), {
+            max: 4,
+            inputmode: 'tel',
+          }),
+          bound('Teléfono móvil', 'adm-phone-' + n, c.phone, (v) => (c.phone = v), {
+            max: 16,
+            type: 'tel',
+            inputmode: 'tel',
+          }),
+        ),
+        h('label', { for: 'adm-lang-' + n }, 'Idioma de esa persona'),
+        (() => {
+          const sel = h(
+            'select',
+            { id: 'adm-lang-' + n },
+            h('option', { value: 'es', selected: c.language === 'es' }, 'Español'),
+            h('option', { value: 'en', selected: c.language === 'en' }, 'English'),
+          );
+          sel.addEventListener('change', () => (c.language = sel.value));
+          return sel;
+        })(),
+        i > 0
+          ? h(
+              'p',
+              {},
+              h(
+                'button',
+                {
+                  type: 'button',
+                  onclick: () => {
+                    a.contacts.splice(i, 1);
+                    rerender();
+                  },
+                },
+                'Quitar a esta persona',
+              ),
+            )
+          : null,
+      );
+    }),
+    a.contacts.length < MAX_CONTACTS
+      ? h(
+          'p',
+          {},
+          h(
+            'button',
+            {
+              type: 'button',
+              onclick: () => {
+                a.contacts.push(blankContact());
+                rerender();
+              },
+            },
+            'Añadir a otra persona',
+          ),
+        )
+      : null,
     h(
       'p',
       { class: 'muted' },
-      'La autorización del paciente debe estar dada antes de crear el caso.',
+      'Después entregue la tablet al paciente: es él quien autoriza. No hace falta pedir ningún código.',
     ),
-    h('p', {}, h('button', { class: 'primary', type: 'submit' }, 'Crear caso')),
+    h('p', {}, h('button', { class: 'primary', type: 'submit' }, 'Entregar la tablet al paciente')),
+  );
+}
+
+// The tablet goes to the patient: the full snapshot (other people's cases and contacts) is
+// dropped from memory and the refresh stops. Only the role and the example notices stay.
+function enterPatientStep() {
+  const snap = state.snap;
+  state.adm.step = 'patient';
+  state.adm.examples = snap.catalog.statuses.map((x) => x.label);
+  state.snap = {
+    role: snap.role,
+    cases: [],
+    bells: [],
+    stale: [],
+    alerts: [],
+    catalog: snap.catalog,
+  };
+  state.selected = null;
+  stop();
+  render();
+}
+
+async function leavePatientStep(next) {
+  state.adm = next;
+  state.error = '';
+  await load(false); // full snapshot again, and the refresh restarts
+}
+
+// What the patient reads and presses. The wording is a DRAFT for the clinic's DPO.
+function patientScreen() {
+  const a = state.adm;
+  const names = a.contacts.map((c) => c.name.trim());
+  const who = names.join(', ');
+  const examples = a.examples;
+  const knownInputs = a.contacts.map((c, i) => {
+    const id = 'adm-known-' + String(i);
+    const input = h('input', {
+      id,
+      type: 'text',
+      autocomplete: 'off',
+      maxlength: 80,
+      value: c.knownAs || a.firstName.trim(),
+    });
+    input.addEventListener('input', () => (c.knownAs = input.value));
+    return h('div', {}, h('label', { for: id }, c.name.trim() + ' le conoce como:'), input);
+  });
+  return h(
+    'section',
+    { class: 'card patient' },
+    h('h2', {}, '¿A quién quiere que informemos sobre la secuencia de su procedimiento?'),
+    h(
+      'p',
+      {},
+      'Le daremos una orientación general de por dónde va, sin información médica específica.',
+    ),
+    h(
+      'details',
+      {},
+      h('summary', {}, 'Ver ejemplos'),
+      h('p', {}, 'Su contacto verá su nombre de pila y avisos como estos:'),
+      h(
+        'ul',
+        {},
+        examples.map((l) => h('li', {}, '«' + l + '»')),
+      ),
+      h(
+        'p',
+        {},
+        'No verá diagnósticos, resultados ni cómo ha ido la intervención. Eso solo se lo explica el profesional responsable.',
+      ),
+    ),
+    h(
+      'ul',
+      { class: 'chosen' },
+      a.contacts.map((c) => {
+        const risky = looksLandline(c);
+        return h(
+          'li',
+          {},
+          h('strong', {}, c.name.trim()),
+          ' · ',
+          h('span', { class: 'bignum' }, prettyPhone(c)),
+          h(
+            'button',
+            {
+              type: 'button',
+              disabled: a.busy,
+              onclick: () => {
+                a.contacts.splice(a.contacts.indexOf(c), 1);
+                if (a.contacts.length === 0) void leavePatientStep(null);
+                else render();
+              },
+            },
+            'No informar a ' + c.name.trim(),
+          ),
+          risky
+            ? h(
+                'div',
+                { class: 'notice' },
+                'Este número parece un fijo: no recibiría el SMS. Compruébelo.',
+              )
+            : null,
+        );
+      }),
+    ),
+    ...knownInputs,
+    h(
+      'p',
+      { class: 'muted' },
+      'Es voluntario y no afecta a su atención. Mientras el caso siga abierto, puede retirarlo pidiéndoselo al personal de Admisión o del mostrador, que lo hace al momento; cuando el caso se cierra, el acceso caduca solo. No se borrará lo que esa persona ya haya visto.',
+    ),
+    h(
+      'p',
+      { class: 'actions' },
+      h(
+        'button',
+        {
+          class: 'primary',
+          type: 'button',
+          disabled: a.busy,
+          onclick: () => void authorise(),
+        },
+        a.busy ? 'Un momento…' : 'Autorizo a informar a ' + who,
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          disabled: a.busy,
+          onclick: () => {
+            a.step = 'form';
+            void leavePatientStep(a);
+          },
+        },
+        'Corregir datos',
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          disabled: a.busy,
+          onclick: () => void leavePatientStep(null), // nothing is saved and nobody is told
+        },
+        'No informar a nadie',
+      ),
+    ),
+  );
+}
+
+async function authorise() {
+  const a = state.adm;
+  a.busy = true;
+  state.error = '';
+  render();
+  try {
+    const first = a.firstName.trim().toLowerCase();
+    a.result = await api('POST', '/api/staff/cases', {
+      firstName: a.firstName.trim(),
+      lastInitial: a.lastInitial.trim().toUpperCase(),
+      authorization: { grantedBy: 'Paciente', textVersion: AUTH_TEXT_VERSION, channel: 'tablet' },
+      contacts: a.contacts.map((c, i) => {
+        const known = c.knownAs.trim();
+        return {
+          phone: fullPhone(c),
+          role: i === 0 ? 'primary' : 'secondary',
+          language: c.language,
+          name: c.name.trim(),
+          ...(known && known.toLowerCase() !== first ? { knownAs: known } : {}),
+        };
+      }),
+    });
+    state.channel = a.result.channel ?? state.channel;
+    a.step = 'done';
+    state.selected = a.result.caseId;
+  } catch (e) {
+    state.error = say(e);
+  }
+  a.busy = false;
+  if (a.step === 'patient')
+    render(); // it failed: stay on the patient's screen, with the error
+  else await load(false);
+}
+
+async function resend(contactId) {
+  try {
+    const r = await api('POST', `/api/staff/contacts/${contactId}/invite`, {});
+    state.resend[contactId] = r.result;
+    state.channel = r.channel ?? state.channel;
+  } catch (e) {
+    state.resend[contactId] = 'failed';
+    state.error = say(e);
+  }
+  await load(false);
+}
+
+function doneScreen() {
+  const a = state.adm;
+  return h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, 'Autorizado · caso ' + a.result.publicCode),
+    h(
+      'p',
+      {},
+      (state.channel === 'fake'
+        ? 'SIMULACIÓN (prototipo): no se ha enviado ningún SMS real. '
+        : '') +
+        'Cada persona recibe un SMS neutro con un enlace. Su móvil queda vinculado cuando abre el enlace y escribe el nombre de pila del paciente.',
+    ),
+    h(
+      'ul',
+      {},
+      a.contacts.map((c, i) => {
+        const id = a.result.contacts[i]?.contactId;
+        const sent = a.result.invites.find((x) => x.contactId === id)?.result;
+        const now = state.resend[id] ?? sent;
+        return h(
+          'li',
+          {},
+          c.name.trim() + ': ',
+          now === 'sent'
+            ? state.channel === 'fake'
+              ? 'enlace simulado (no enviado).'
+              : 'enlace enviado.'
+            : 'no se pudo enviar el enlace. ',
+          now === 'sent'
+            ? null
+            : h('button', { type: 'button', onclick: () => void resend(id) }, 'Reintentar'),
+        );
+      }),
+    ),
+    h(
+      'p',
+      {},
+      h(
+        'button',
+        {
+          class: 'primary',
+          type: 'button',
+          onclick: () => {
+            state.adm = null;
+            render();
+          },
+        },
+        'Terminar',
+      ),
+    ),
+  );
+}
+
+function newCaseForm() {
+  if (!['admission', 'clinic_admin'].includes(state.snap.role)) return null;
+  if (!state.adm) {
+    return h(
+      'section',
+      { class: 'card' },
+      h('h2', {}, 'Nuevo caso'),
+      h(
+        'p',
+        {},
+        h(
+          'button',
+          {
+            class: 'primary',
+            type: 'button',
+            onclick: () => {
+              state.adm = newAdm();
+              state.error = '';
+              render();
+            },
+          },
+          'Empezar',
+        ),
+      ),
+    );
+  }
+  if (state.adm.step === 'patient') return patientScreen();
+  if (state.adm.step === 'done') return doneScreen();
+  return admissionForm();
+}
+
+const CONTACT_STATUS = {
+  linked: 'vinculado',
+  unopened: 'enlace sin abrir: compruebe el número con el paciente',
+  declined: 'no quiere recibir avisos; se respeta su decisión',
+  blocked: 'enlace bloqueado tras tres nombres erróneos',
+  expired: 'el enlace caducó sin abrirse',
+  not_sent: 'sin enlace',
+};
+
+// The patient asks to stop informing someone: access ends at once. Two presses, so a slip
+// of the finger does not cut a companion off.
+function withdrawButton(ct) {
+  const confirming = state.withdrawing === ct.contactId;
+  return h(
+    'button',
+    {
+      type: 'button',
+      onclick: async () => {
+        if (!confirming) {
+          state.withdrawing = ct.contactId;
+          render();
+          return;
+        }
+        state.withdrawing = null;
+        try {
+          await api('POST', `/api/staff/contacts/${ct.contactId}/remove`, {});
+        } catch (e) {
+          state.error = say(e);
+        }
+        await load(false);
+      },
+    },
+    confirming ? 'Confirmar: dejar de informar a ' + (ct.name ?? 'esta persona') : 'Retirar',
+  );
+}
+
+function contactsSection(c) {
+  const canInvite = ['admission', 'clinic_admin'].includes(state.snap.role);
+  const canWithdraw = ['admission', 'desk', 'clinic_admin'].includes(state.snap.role);
+  if (!c.contacts.length) return null;
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Acompañantes'),
+    h(
+      'ul',
+      { class: 'contacts' },
+      c.contacts.map((ct) =>
+        h(
+          'li',
+          {},
+          h('strong', {}, ct.name ?? 'Sin nombre'),
+          ' · ',
+          ct.role === 'primary' ? 'principal' : 'secundario',
+          ' · ',
+          CONTACT_STATUS[ct.status],
+          state.resend[ct.contactId] === 'failed' ? ' · el último envío falló' : '',
+          canInvite && ct.status !== 'linked' && ct.status !== 'declined'
+            ? h(
+                'button',
+                { type: 'button', onclick: () => void resend(ct.contactId) },
+                ct.status === 'not_sent' ? 'Enviar enlace' : 'Enviar enlace nuevo',
+              )
+            : null,
+          canWithdraw ? withdrawButton(ct) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+function alertsNotice() {
+  const { alerts } = state.snap;
+  return alerts.map((al) =>
+    h(
+      'div',
+      { class: 'notice', role: 'alert' },
+      `${al.contactName ?? 'Un contacto'} (caso ${al.publicCode}): ` +
+        (al.kind === 'declined'
+          ? 'no quiere recibir avisos. Dígaselo al paciente.'
+          : 'no acertó el nombre del paciente tres veces y el enlace se anuló. Revise el número con el paciente y envíe un enlace nuevo.'),
+      ' ',
+      h(
+        'button',
+        {
+          type: 'button',
+          onclick: async () => {
+            await api('POST', `/api/staff/alerts/${al.alertId}/seen`, {}).catch(() => {});
+            await load(false);
+          },
+        },
+        'Entendido',
+      ),
+    ),
   );
 }
 
 function mainView() {
   const { stale, bells } = state.snap;
+  // The tablet is in the patient's hands: nothing about other people's cases is on screen.
+  if (state.adm?.step === 'patient') return [h('div', { class: 'patient-only' }, patientScreen())];
   return [
     h(
       'header',
@@ -514,6 +1008,7 @@ function mainView() {
             bells.map((b) => `${b.publicCode} (${b.minutesPending} min)`).join(', '),
         )
       : null,
+    ...alertsNotice(),
     stale.length
       ? h(
           'div',
@@ -528,12 +1023,19 @@ function mainView() {
 }
 
 function render() {
+  state.pendingRender = false;
   const parts = [
     state.error ? h('div', { class: 'error', role: 'alert' }, state.error) : null,
     ...(state.snap ? mainView() : [h('h1', {}, 'WardBell · Consola del personal'), ...authView()]),
   ].filter((x) => x !== null && x !== undefined);
   app.replaceChildren(...parts);
 }
+
+app.addEventListener('focusout', () => {
+  setTimeout(() => {
+    if (state.pendingRender && !typing()) render();
+  }, 0);
+});
 
 render();
 void load(false);

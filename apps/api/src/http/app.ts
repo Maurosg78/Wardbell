@@ -180,7 +180,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           .header('set-cookie', sessionCookie(result.sessionToken))
           .send({ status: 'linked' });
       }
+      if (result.status === 'name_mismatch' || result.status === 'blocked') {
+        return reply.send(result);
+      }
       return reply.status(202).send(result);
+    });
+    // ADR 0010: which screen to show (invitation or QR), and "No" on an invitation.
+    app.post<{ Body: { token?: unknown } }>('/api/claim/info', strict, async (req, reply) =>
+      reply.send(await claims.info(req.body.token)),
+    );
+    app.post<{ Body: { token?: unknown } }>('/api/claim/decline', strict, async (req, reply) => {
+      await claims.decline(req.body.token);
+      return reply.send({ status: 'declined' });
     });
     app.post<{ Body: { requestSecret?: unknown } }>(
       '/api/claim/poll',
@@ -281,7 +292,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           clinicId: ctx.clinicId,
           staffId: ctx.staffId,
         } as never);
-        return reply.status(201).send(created);
+        // ADR 0010: when the patient authorised on the tablet, each named contact gets the
+        // neutral invitation now. A failed send is shown to Admission, never hidden.
+        const wantsInvites =
+          claims !== undefined &&
+          (req.body.authorization as { channel?: unknown } | undefined)?.channel === 'tablet';
+        const invites = [];
+        if (wantsInvites) {
+          for (const c of created.contacts) {
+            invites.push({
+              contactId: c.contactId,
+              result: await claims.sendInvite(ctx.clinicId, ctx.staffId, c.contactId),
+            });
+          }
+        }
+        return reply.status(201).send({ ...created, invites, channel: claims?.channel });
       });
     }
 
@@ -408,7 +433,32 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         async (req, reply) => {
           const ctx = await requireStaff(req.headers.cookie, CASE_CREATORS);
           const result = await claims.sendInvite(ctx.clinicId, ctx.staffId, req.params.contactId);
-          return reply.send({ result });
+          return reply.send({ result, channel: claims.channel });
+        },
+      );
+
+      // ADR 0010: the patient withdraws a person by asking staff; access ends at once.
+      if (deps.cases) {
+        const caseSvc = deps.cases;
+        app.post<{ Params: { contactId: string } }>(
+          '/api/staff/contacts/:contactId/remove',
+          strictStaff,
+          async (req, reply) => {
+            const ctx = await requireStaff(req.headers.cookie, CLAIM_APPROVERS);
+            await caseSvc.removeContact(ctx.clinicId, ctx.staffId, req.params.contactId);
+            return reply.send({ status: 'removed' });
+          },
+        );
+      }
+
+      // ADR 0010: Admission has read the note about a contact who declined or failed the name.
+      app.post<{ Params: { alertId: string } }>(
+        '/api/staff/alerts/:alertId/seen',
+        strictStaff,
+        async (req, reply) => {
+          const ctx = await requireStaff(req.headers.cookie, CASE_CREATORS);
+          await claims.markAlertSeen(ctx.clinicId, ctx.staffId, req.params.alertId);
+          return reply.send({ status: 'seen' });
         },
       );
 

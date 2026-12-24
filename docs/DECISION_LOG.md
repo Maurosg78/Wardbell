@@ -65,6 +65,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
 | [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
 | [D-031](#d-031) | La consola es una tablet o PC compartido del puesto de enfermería, con acceso por enlace web y usuario y clave; envían estado Admisión y enfermería | Confirmada (cuentas individuales y bloqueo: Propuesta) |
+| [D-032](#d-032) | Alta del acompañante: el paciente autoriza en la tablet a la persona que elige; SMS neutro y el contacto entra con el nombre de pila del paciente | Propuesta (en construcción en el prototipo por orden de Mauricio) |
 
 ---
 
@@ -288,6 +289,16 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Consecuencias:** [ADR 0006](adr/0006-acceso-del-personal-usuario-y-clave.md); rutas `POST /api/staff/cases/:id/statuses` y `.../undo` para Admisión y enfermería.
 - **Reabrir si:** la revisión de seguridad o el DPD exigen otro método (SSO, doble factor) o el puesto compartido no permite cuentas individuales.
 
+### D-032
+**Alta del acompañante: el paciente autoriza a quien elige; SMS neutro; el contacto entra con el nombre de pila del paciente**
+- 2026-12-23 · **Propuesta** · Mauricio dio luz verde para programarla en el prototipo (23-dic: «comienza, tienes luz verde», «era también para programar este flujo en el prototipo»). No pasa a Confirmada hasta su aprobación expresa y la revisión del DPD y del abogado.
+- **Qué se propone** (palabras de Mauricio entre comillas): Admisión escribe «nombre y teléfono de la persona designada»; el paciente ve a quién informará y qué recibirá («orientación general», con ejemplos) y pulsa él mismo; el SMS no lleva nombre; al abrirlo, el contacto responde si quiere recibir los avisos y escribe el nombre de pila del paciente («el sr xx quiere mantenerlo informado…», «desea que le lleguen las actualizaciones»); cotejo tolerante con tildes y mayúsculas, «disparar la alerta solo en caso de evidente error de nombre o que diga que no». Prefijo +34 por defecto y cambiable.
+- **Cambios frente a lo que dijo Mauricio, por seguridad (a revisar con él):** el nombre del paciente **no va en el SMS** (informe: si el número está mal, un desconocido sabría que alguien tiene un procedimiento; se lee en la pantalla bloqueada); el texto de la pantalla del contacto no nombra ni quirófano ni recuperación antes del cotejo; la pregunta «¿quiere recibir los avisos?» se hace al abrir el enlace.
+- **Revisión del 24-dic:** «No» es definitivo para esa persona y caso (sin reenvío); el paciente decide persona por persona; la retirada la hace por ahora el personal y el texto lo dice; la tablet del paciente no conserva los demás casos. El cotejo del nombre de pila es provisional y solo para datos inventados ([Q-31](RISKS_AND_OPEN_QUESTIONS.md#q-31)).
+- **Relación con otras decisiones:** [D-018](#d-018) (QR con aprobación del mostrador) **no se modifica**; en este diseño pasa a respaldo. Si Mauricio aprueba D-032 habrá que revisar D-018, [D-016](#d-016) (mensajes neutros: se mantiene) y la base jurídica del informe (consentimiento explícito del paciente, arts. 6.1.a y 9.2.a del RGPD, pendiente del DPD).
+- **Consecuencias:** [ADR 0010](adr/0010-invitacion-sms-y-nombre-de-pila.md); [MVP_SCOPE F-02](MVP_SCOPE.md#f-02-alta-del-acompañante); escenarios de abuso A1 y A2.
+- **Reabrir si:** el DPD o el abogado no aceptan el nombre de pila como comprobación (variante reforzada: confirmación en el mostrador o código de activación para el ausente) o el SMS no es viable en algún país.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -299,3 +310,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-20 | 0.5 | Respuestas clínicas de Mauricio: D-006 en parte confirmada (Campana disponible de inmediato, se reinicia en una hora, aviso de capacidad); D-007 catálogo base de 8 estados; D-008 ejemplo de demora; nuevas D-029 (términos de uso) y D-030 (Admisión crea el caso). |
 | 2026-12-22 | 0.6 | D-030 confirmada también en su parte de integración: el piloto va sin EMR y D-001 se mantiene; se investiga en paralelo qué expone el sistema de cada clínica. Cierra Q-28. |
 | 2026-12-22 | 0.7 | Nueva D-031: consola compartida del puesto de enfermería con acceso por usuario y clave; envían estado Admisión y enfermería (cierra Q-29). |
+| 2026-12-23 | 0.8 | Nueva D-032 (propuesta): el paciente autoriza en la tablet a quien elige; SMS neutro; el contacto entra con el nombre de pila del paciente. D-018 no se modifica. |

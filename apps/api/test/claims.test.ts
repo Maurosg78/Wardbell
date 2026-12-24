@@ -285,20 +285,23 @@ describe('invitation for an absent contact (§6.2, provisional)', () => {
     expect(msg).toMatchObject({
       to: '+34600000202',
       language: 'en',
-      text: 'WardBell: you have a new update.',
+      text: 'WardBell: you have an invitation to receive updates. Open it here:',
     });
     const url = new URL(msg.link);
     expect(url.pathname).toBe('/c/claim');
     expect(url.search).toBe('');
     const token = url.hash.slice(1);
 
-    const first = await post('/api/claim/request', claimBody(token));
+    const first = await post('/api/claim/request', { ...claimBody(token), patientName: 'carmen' });
     expect(first.statusCode).toBe(200);
     const session = sessionFrom(first.headers['set-cookie']);
     expect(await companion.resolveSession(session)).toMatchObject({ contactId: secondary });
 
     // A1: a forwarded invitation is useless once used.
-    expect((await post('/api/claim/request', claimBody(token, 2))).statusCode).toBe(404);
+    expect(
+      (await post('/api/claim/request', { ...claimBody(token, 2), patientName: 'Carmen' }))
+        .statusCode,
+    ).toBe(404);
   });
 
   it('records a failed invitation delivery', async () => {
