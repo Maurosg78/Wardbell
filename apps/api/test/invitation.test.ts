@@ -131,9 +131,27 @@ describe('invitation by SMS', () => {
     expect((await post('/api/claim/decline', { token })).statusCode).toBe(404);
   });
 
-  it('lets Admission send a new link after a no and clears the declined mark', async () => {
+  it('respects a "No": no new link, no new QR and no more SMS, whoever asks', async () => {
     const { token, contactId } = await invited();
     await post('/api/claim/decline', { token });
+    notifier.sent.length = 0;
+    await expect(claims.sendInvite(clinicId, staffId, contactId)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    await expect(claims.issueQr(clinicId, staffId, contactId)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    expect(notifier.sent).toEqual([]);
+    const row = await db.query('SELECT declined_at FROM contact WHERE id = $1', [contactId]);
+    expect(row.rows[0]!.declined_at).not.toBeNull();
+    const snap = await consoleSvc.snapshot({ clinicId, staffId, role: 'admission' } as never);
+    const contact = snap.cases.flatMap((c) => c.contacts).find((c) => c.contactId === contactId);
+    expect(contact?.status).toBe('declined');
+  });
+
+  it('lets Admission send a new link after three wrong names (that was not a "No")', async () => {
+    const { token, contactId } = await invited();
+    for (const n of ['Luis', 'Pedro', 'Mario']) await request(token, n);
     notifier.sent.length = 0;
     await claims.sendInvite(clinicId, staffId, contactId);
     const again = new URL(notifier.sent[0]!.link).hash.slice(1);
@@ -331,5 +349,45 @@ describe('Admission console (HTTP)', () => {
     expect(ok.statusCode).toBe(200);
     const snap = await consoleSvc.snapshot({ clinicId, staffId, role: 'admission' } as never);
     expect(snap.alerts.some((a) => a.alertId === alertId)).toBe(false);
+  });
+
+  it('withdraws a person at once: their phone stops seeing anything', async () => {
+    const { token, contactId } = await invited();
+    const linked = await request(token, 'Francisco');
+    const cookie = /wb_session=([^;]+)/.exec(String(linked.headers['set-cookie']))![1]!;
+    const companion = new CompanionService(db, keys);
+    expect(await companion.resolveSession(cookie)).not.toBeNull();
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/staff/contacts/${contactId}/remove`,
+      headers: { cookie: await cookieFor(staffId) },
+      payload: {},
+    });
+    expect(res.statusCode).toBe(200);
+    expect(await companion.resolveSession(cookie)).toBeNull();
+  });
+
+  it('only staff of the same clinic with a withdrawing role can withdraw someone', async () => {
+    const { contactId } = await invited();
+    const foreign = await seedClinic(db);
+    const url = `/api/staff/contacts/${contactId}/remove`;
+    const other = await app.inject({
+      method: 'POST',
+      url,
+      headers: { cookie: await cookieFor(foreign.staffId) },
+      payload: {},
+    });
+    expect(other.statusCode).toBe(404);
+    const nurse = await db.query<{ id: string }>(
+      `INSERT INTO staff_user (clinic_id, role, display_name) VALUES ($1,'nurse','Nora Dos') RETURNING id`,
+      [clinicId],
+    );
+    const forbidden = await app.inject({
+      method: 'POST',
+      url,
+      headers: { cookie: await cookieFor(nurse.rows[0]!.id) },
+      payload: {},
+    });
+    expect(forbidden.statusCode).toBe(403);
   });
 });

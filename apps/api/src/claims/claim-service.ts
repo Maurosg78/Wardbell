@@ -431,8 +431,13 @@ export class ClaimService {
     kind: 'qr' | 'invite',
   ): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
     await this.#assertStaff(tx, clinicId, staffId);
-    const r = await tx.query<{ case_id: string; authorized: boolean; state: string }>(
-      `SELECT ct.case_id, c.state,
+    const r = await tx.query<{
+      case_id: string;
+      authorized: boolean;
+      state: string;
+      declined_at: Date | null;
+    }>(
+      `SELECT ct.case_id, c.state, ct.declined_at,
               EXISTS (SELECT 1 FROM patient_authorization a WHERE a.case_id = c.id AND a.revoked_at IS NULL) AS authorized
          FROM contact ct JOIN patient_case c ON c.id = ct.case_id
         WHERE ct.id = $1 AND c.clinic_id = $2 AND ct.removed_at IS NULL FOR UPDATE OF ct`,
@@ -443,6 +448,9 @@ export class ClaimService {
     // F-01: no QR or invitation without a recorded authorisation.
     if (!row.authorized) throw new DomainError('no_authorization');
     if (row.state !== 'open') throw new DomainError('conflict', 'case not open');
+    // A "No" is final for this person in this case: no new link or QR, whoever asks. Taking it
+    // up again needs a new decision by the patient (open item of ADR 0010).
+    if (row.declined_at) throw new DomainError('conflict', 'contact declined');
     await tx.query(
       `UPDATE claim_token SET state = 'cancelled'
         WHERE contact_id = $1 AND state IN ('issued', 'pending_approval')`,
@@ -453,7 +461,6 @@ export class ClaimService {
         WHERE state = 'pending' AND claim_token_id IN (SELECT id FROM claim_token WHERE contact_id = $1)`,
       [contactId, this.#now()],
     );
-    await tx.query('UPDATE contact SET declined_at = NULL WHERE id = $1', [contactId]);
     const token = newSecretToken();
     const minutes = kind === 'qr' ? CLAIM_POLICY.qrMinutes : CLAIM_POLICY.inviteMinutes;
     const expiresAt = new Date(this.#now().getTime() + minutes * 60_000);

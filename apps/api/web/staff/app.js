@@ -15,6 +15,7 @@ const state = {
   stationPending: null, // null = this screen is not paired; otherwise the clinic's pending Bells
   adm: null, // new-case flow: { step: 'form' | 'patient' | 'done', ... } (ADR 0010)
   resend: {}, // contactId -> 'sent' | 'failed' after Admission sends a new link
+  withdrawing: null, // contact whose withdrawal awaits the second press
   pendingRender: false, // a refresh arrived while somebody was typing
 };
 const AUTH_TEXT_VERSION = 'v0.2-borrador'; // the wording below; the DPO must approve it
@@ -72,7 +73,10 @@ const typing = () => {
 async function load(passive) {
   const before = JSON.stringify(state.snap);
   try {
-    state.snap = await api('GET', '/api/staff/console' + (passive ? '?passive=1' : ''));
+    const fresh = await api('GET', '/api/staff/console' + (passive ? '?passive=1' : ''));
+    // A reply that arrives while the tablet is with the patient is thrown away.
+    if (state.adm?.step === 'patient') return;
+    state.snap = fresh;
     state.locked = false;
     stopStation();
     if (state.selected && !state.snap.cases.some((c) => c.caseId === state.selected)) {
@@ -502,8 +506,8 @@ function admissionForm() {
         ev.preventDefault();
         const problem = admissionProblem(a);
         state.error = problem;
-        if (!problem) a.step = 'patient';
-        render();
+        if (!problem) enterPatientStep();
+        else render();
       },
     },
     h('h2', {}, 'Nuevo caso'),
@@ -590,12 +594,37 @@ function admissionForm() {
   );
 }
 
+// The tablet goes to the patient: the full snapshot (other people's cases and contacts) is
+// dropped from memory and the refresh stops. Only the role and the example notices stay.
+function enterPatientStep() {
+  const snap = state.snap;
+  state.adm.step = 'patient';
+  state.adm.examples = snap.catalog.statuses.map((x) => x.label);
+  state.snap = {
+    role: snap.role,
+    cases: [],
+    bells: [],
+    stale: [],
+    alerts: [],
+    catalog: snap.catalog,
+  };
+  state.selected = null;
+  stop();
+  render();
+}
+
+async function leavePatientStep(next) {
+  state.adm = next;
+  state.error = '';
+  await load(false); // full snapshot again, and the refresh restarts
+}
+
 // What the patient reads and presses. The wording is a DRAFT for the clinic's DPO.
 function patientScreen() {
   const a = state.adm;
   const names = a.contacts.map((c) => c.name.trim());
   const who = names.join(', ');
-  const examples = state.snap.catalog.statuses.map((s) => s.label);
+  const examples = a.examples;
   const knownInputs = a.contacts.map((c, i) => {
     const id = 'adm-known-' + String(i);
     const input = h('input', {
@@ -644,6 +673,19 @@ function patientScreen() {
           h('strong', {}, c.name.trim()),
           ' · ',
           h('span', { class: 'bignum' }, prettyPhone(c)),
+          h(
+            'button',
+            {
+              type: 'button',
+              disabled: a.busy,
+              onclick: () => {
+                a.contacts.splice(a.contacts.indexOf(c), 1);
+                if (a.contacts.length === 0) void leavePatientStep(null);
+                else render();
+              },
+            },
+            'No informar a ' + c.name.trim(),
+          ),
           risky
             ? h(
                 'div',
@@ -658,7 +700,7 @@ function patientScreen() {
     h(
       'p',
       { class: 'muted' },
-      'Es voluntario y no afecta a su atención. Puede retirarlo cuando quiera, aunque no se borrará lo que esa persona ya haya visto.',
+      'Es voluntario y no afecta a su atención. Puede retirarlo cuando quiera pidiéndoselo al personal de Admisión o del mostrador, que lo hace al momento. No se borrará lo que esa persona ya haya visto.',
     ),
     h(
       'p',
@@ -680,7 +722,7 @@ function patientScreen() {
           disabled: a.busy,
           onclick: () => {
             a.step = 'form';
-            render();
+            void leavePatientStep(a);
           },
         },
         'Corregir datos',
@@ -690,11 +732,7 @@ function patientScreen() {
         {
           type: 'button',
           disabled: a.busy,
-          onclick: () => {
-            state.adm = null; // nothing is saved and nobody is told
-            state.error = '';
-            render();
-          },
+          onclick: () => void leavePatientStep(null), // nothing is saved and nobody is told
         },
         'No informar a nadie',
       ),
@@ -730,7 +768,9 @@ async function authorise() {
     state.error = say(e);
   }
   a.busy = false;
-  await load(false);
+  if (a.step === 'patient')
+    render(); // it failed: stay on the patient's screen, with the error
+  else await load(false);
 }
 
 async function resend(contactId) {
@@ -826,14 +866,42 @@ function newCaseForm() {
 const CONTACT_STATUS = {
   linked: 'vinculado',
   unopened: 'enlace sin abrir: compruebe el número con el paciente',
-  declined: 'no quiere recibir avisos',
+  declined: 'no quiere recibir avisos; se respeta su decisión',
   blocked: 'enlace bloqueado tras tres nombres erróneos',
   expired: 'el enlace caducó sin abrirse',
   not_sent: 'sin enlace',
 };
 
+// The patient asks to stop informing someone: access ends at once. Two presses, so a slip
+// of the finger does not cut a companion off.
+function withdrawButton(ct) {
+  const confirming = state.withdrawing === ct.contactId;
+  return h(
+    'button',
+    {
+      type: 'button',
+      onclick: async () => {
+        if (!confirming) {
+          state.withdrawing = ct.contactId;
+          render();
+          return;
+        }
+        state.withdrawing = null;
+        try {
+          await api('POST', `/api/staff/contacts/${ct.contactId}/remove`, {});
+        } catch (e) {
+          state.error = say(e);
+        }
+        await load(false);
+      },
+    },
+    confirming ? 'Confirmar: dejar de informar a ' + (ct.name ?? 'esta persona') : 'Retirar',
+  );
+}
+
 function contactsSection(c) {
   const canInvite = ['admission', 'clinic_admin'].includes(state.snap.role);
+  const canWithdraw = ['admission', 'desk', 'clinic_admin'].includes(state.snap.role);
   if (!c.contacts.length) return null;
   return h(
     'div',
@@ -852,13 +920,14 @@ function contactsSection(c) {
           ' · ',
           CONTACT_STATUS[ct.status],
           state.resend[ct.contactId] === 'failed' ? ' · el último envío falló' : '',
-          canInvite && ct.status !== 'linked'
+          canInvite && ct.status !== 'linked' && ct.status !== 'declined'
             ? h(
                 'button',
                 { type: 'button', onclick: () => void resend(ct.contactId) },
                 ct.status === 'not_sent' ? 'Enviar enlace' : 'Enviar enlace nuevo',
               )
             : null,
+          canWithdraw ? withdrawButton(ct) : null,
         ),
       ),
     ),

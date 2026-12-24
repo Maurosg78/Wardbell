@@ -437,6 +437,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         },
       );
 
+      // ADR 0010: the patient withdraws a person by asking staff; access ends at once.
+      if (deps.cases) {
+        const caseSvc = deps.cases;
+        app.post<{ Params: { contactId: string } }>(
+          '/api/staff/contacts/:contactId/remove',
+          strictStaff,
+          async (req, reply) => {
+            const ctx = await requireStaff(req.headers.cookie, CLAIM_APPROVERS);
+            await caseSvc.removeContact(ctx.clinicId, ctx.staffId, req.params.contactId);
+            return reply.send({ status: 'removed' });
+          },
+        );
+      }
+
       // ADR 0010: Admission has read the note about a contact who declined or failed the name.
       app.post<{ Params: { alertId: string } }>(
         '/api/staff/alerts/:alertId/seen',
