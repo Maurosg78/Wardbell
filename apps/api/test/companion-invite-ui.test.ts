@@ -164,7 +164,7 @@ describe('companion invitation screen', () => {
     expect(replaceState).toHaveBeenCalled(); // the token leaves the address bar
     expect(root.text()).toContain('Invitación para recibir avisos');
     expect(root.text()).toContain(
-      'Clínica Ficticia: una persona le ha designado para recibir SMS sobre el estado del procedimiento actual de esa persona. ¿Quiere recibirlos?',
+      'Clínica Ficticia: una persona le ha designado para seguir por SMS su procedimiento actual. ¿Quiere recibir los mensajes?',
     );
     expect(root.text()).toContain('Nombre de pila de la persona a la que acompaña');
     expect(root.text()).not.toMatch(/Lucía|clínica de|quirófano/);

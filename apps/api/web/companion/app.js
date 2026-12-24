@@ -15,7 +15,7 @@ const T = {
     invalid: 'Este enlace no es válido. Pida a la persona de admisión que se lo vuelva a dar.',
     inviteTitle: 'Invitación para recibir avisos',
     inviteIntro:
-      'una persona le ha designado para recibir SMS sobre el estado del procedimiento actual de esa persona. ¿Quiere recibirlos?',
+      'una persona le ha designado para seguir por SMS su procedimiento actual. ¿Quiere recibir los mensajes?',
     inviteNotice:
       'Recibirá avisos de la clínica sobre dónde está esa persona. No contienen información clínica: para eso, hable siempre con el equipo.',
     nameLabel: 'Nombre de pila de la persona a la que acompaña',
@@ -69,7 +69,7 @@ const T = {
     invalid: 'This link is not valid. Ask the admissions desk to give it to you again.',
     inviteTitle: 'Invitation to receive updates',
     inviteIntro:
-      'a person has named you to receive SMS messages about the status of that person’s current procedure. Do you want to receive them?',
+      'a person has named you to follow their current procedure by SMS. Do you want to receive the messages?',
     inviteNotice:
       'You will receive updates from the clinic about where that person is. They contain no clinical information: for that, always talk to the team.',
     nameLabel: 'First name of the person you are with',
