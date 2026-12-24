@@ -232,7 +232,9 @@ export class ClaimService {
   async decline(token: unknown): Promise<void> {
     if (!isWellFormedToken(token)) throw new DomainError('not_found');
     await withTransaction(this.#d.db, async (tx) => {
-      const t = await this.#liveToken(tx, token);
+      // A link replaced by a resend a moment ago still carries a valid "No": the person
+      // pressed it on the screen they were shown, so it must prevail over the resend.
+      const t = await this.#liveToken(tx, token, true);
       await this.#close(tx, t, 'declined');
     });
   }
@@ -491,7 +493,7 @@ export class ClaimService {
     return { token, tokenId, expiresAt };
   }
 
-  async #liveToken(tx: Tx, token: string): Promise<TokenRow> {
+  async #liveToken(tx: Tx, token: string, allowSuperseded = false): Promise<TokenRow> {
     // Lock order everywhere: the contact first, then its tokens (as #issue does). That
     // serialises "send a new link" with "No" and avoids a deadlock between them.
     const owner = await tx.query<{ contact_id: string }>(
@@ -516,7 +518,9 @@ export class ClaimService {
     const t = r.rows[0];
     const usable =
       t !== undefined &&
-      (t.state === 'issued' || (t.state === 'pending_approval' && t.kind === 'qr')) &&
+      (t.state === 'issued' ||
+        (allowSuperseded && t.state === 'cancelled') ||
+        (t.state === 'pending_approval' && t.kind === 'qr')) &&
       t.expires_at > this.#now() &&
       t.authorized &&
       t.contact_active &&

@@ -159,17 +159,16 @@ describe('invitation by SMS', () => {
     expect((await post('/api/claim/decline', { token })).statusCode).toBe(404);
   });
 
-  it('serialises "send a new link" with "No": no open link survives a decline', async () => {
+  it('a "No" prevails even when a resend replaced the link first', async () => {
     for (let i = 0; i < 12; i += 1) {
       const { token, contactId } = await invited();
       const [declined, resent] = await Promise.allSettled([
         post('/api/claim/decline', { token }),
         claims.sendInvite(clinicId, staffId, contactId),
       ]);
-      // Either order is fine; a deadlock or a server error is not.
       expect(declined.status).toBe('fulfilled');
-      expect([200, 404]).toContain(
-        (declined as PromiseFulfilledResult<{ statusCode: number }>).value.statusCode,
+      expect((declined as PromiseFulfilledResult<{ statusCode: number }>).value.statusCode).toBe(
+        200,
       );
       if (resent.status === 'rejected') expect(resent.reason).toBeInstanceOf(DomainError);
       const c = await db.query<{ declined_at: Date | null; open: number }>(
@@ -178,8 +177,20 @@ describe('invitation by SMS', () => {
            FROM contact WHERE id = $1`,
         [contactId],
       );
-      if (c.rows[0]!.declined_at) expect(c.rows[0]!.open).toBe(0);
+      expect(c.rows[0]?.declined_at).not.toBeNull();
+      expect(c.rows[0]?.open).toBe(0);
     }
+  });
+
+  it('a "No" pressed on a link that a resend already replaced is still recorded', async () => {
+    const { token, contactId } = await invited();
+    await claims.sendInvite(clinicId, staffId, contactId); // cancels the old link
+    expect((await post('/api/claim/decline', { token })).statusCode).toBe(200);
+    const c = await db.query<{ declined_at: Date | null }>(
+      'SELECT declined_at FROM contact WHERE id = $1',
+      [contactId],
+    );
+    expect(c.rows[0]?.declined_at).not.toBeNull();
   });
 
   it('lets Admission send a new link after three wrong names (that was not a "No")', async () => {
