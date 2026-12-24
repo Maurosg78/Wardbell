@@ -153,15 +153,24 @@ function h(tag, attrs, ...children) {
   return el;
 }
 
-async function api(method, url, body) {
+async function api(method, url, body, proof) {
   const res = await fetch(url, {
     method,
     credentials: 'same-origin',
-    headers: body ? { 'content-type': 'application/json' } : {},
+    headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(proof ? { 'x-wb-proof': proof } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error ?? 'error'), { status: res.status });
+  if (!res.ok) {
+    const serverTime = Number(res.headers?.get?.('x-wb-time'));
+    throw Object.assign(new Error(data.error ?? 'error'), {
+      status: res.status,
+      serverTime: Number.isFinite(serverTime) && serverTime > 0 ? serverTime : undefined,
+    });
+  }
   return { status: res.status, data };
 }
 
@@ -209,6 +218,52 @@ function saveKey(pair) {
       tx.onerror = () => reject(tx.error);
     };
   });
+}
+
+function loadKey() {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('keys');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const get = open.result.transaction('keys', 'readonly').objectStore('keys').get('device');
+      get.onsuccess = () => resolve(get.result ?? null);
+      get.onerror = () => reject(get.error);
+    };
+  });
+}
+
+// Proof of possession (ADR 0011): the cookie is not enough, each request is signed with the
+// device key. The server's clock (x-wb-time on a 401) corrects a phone whose clock is off.
+let clockOffset = 0;
+const b64url = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+async function proofHeader(method, url) {
+  const pair = await loadKey();
+  if (!pair) return null;
+  const seconds = Math.floor(Date.now() / 1000) + clockOffset;
+  const nonce = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const text = `wb-proof-v1\n${method.toUpperCase()}\n${url}\n${seconds}\n${nonce}`;
+  const sig = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    pair.privateKey,
+    new TextEncoder().encode(text),
+  );
+  return `v1.${seconds}.${nonce}.${b64url(sig)}`;
+}
+
+async function signedApi(method, url, body) {
+  try {
+    return await api(method, url, body, await proofHeader(method, url));
+  } catch (e) {
+    if (e.status !== 401 || e.serverTime === undefined) throw e;
+    clockOffset = e.serverTime - Math.floor(Date.now() / 1000);
+    return api(method, url, body, await proofHeader(method, url)); // once, with the right clock
+  }
 }
 
 async function newDeviceKey() {
@@ -462,7 +517,7 @@ function notifyChanges(before, after) {
 
 async function loadTimeline() {
   try {
-    const { data } = await api('GET', '/api/companion/timeline?lang=' + lang);
+    const { data } = await signedApi('GET', '/api/companion/timeline?lang=' + lang);
     notifyChanges(state.timeline, data);
     state.timeline = data;
     state.view = 'timeline';
@@ -491,7 +546,7 @@ async function loadTimeline() {
 async function ring() {
   state.actionError = false;
   try {
-    await api('POST', '/api/companion/bell');
+    await signedApi('POST', '/api/companion/bell');
   } catch (e) {
     if (e.status !== 401) state.actionError = true;
   }

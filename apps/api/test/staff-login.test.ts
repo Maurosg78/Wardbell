@@ -6,7 +6,7 @@ import { LocalKeyService } from '../src/crypto/key-service.js';
 import { buildApp, STAFF_COOKIE } from '../src/http/app.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
 import { STAFF_SESSION_POLICY, StaffSessionService } from '../src/staff/staff-session-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 // Invented accounts and passwords only. Sign-in rules are PROVISIONAL (ADR 0006).
 const db = testDb();
@@ -28,7 +28,7 @@ const cases = new CaseService({
 const svc = new StaffSessionService({ db, audit, now });
 const app = await buildApp({
   db,
-  companion: new CompanionService(db, keys, now),
+  companion: new CompanionService(db, keys, now, NO_PROOF),
   cases,
   staff: svc,
   logLevel: 'silent',

@@ -53,6 +53,8 @@ export default tseslint.config(
         history: 'readonly',
         indexedDB: 'readonly',
         crypto: 'readonly',
+        btoa: 'readonly',
+        TextEncoder: 'readonly',
       },
     },
     rules: {

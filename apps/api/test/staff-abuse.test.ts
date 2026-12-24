@@ -6,7 +6,7 @@ import { buildApp } from '../src/http/app.js';
 import { CompanionService } from '../src/companion/companion-service.js';
 import * as password from '../src/staff/password.js';
 import { StaffSessionService } from '../src/staff/staff-session-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 // Counts how often the costly hash really runs.
 vi.mock('../src/staff/password.js', async (orig) => {
@@ -24,7 +24,7 @@ const svc = new StaffSessionService({ db, audit });
 const LIMIT = 3;
 const app = await buildApp({
   db,
-  companion: new CompanionService(db, new LocalKeyService(testKey())),
+  companion: new CompanionService(db, new LocalKeyService(testKey()), undefined, NO_PROOF),
   staff: svc,
   logLevel: 'silent',
   rateLimitPerMinute: 10_000,
@@ -138,7 +138,7 @@ describe('scrypt limiter: bounded concurrency and bounded queue', () => {
     );
     const open = await buildApp({
       db,
-      companion: new CompanionService(db, new LocalKeyService(testKey())),
+      companion: new CompanionService(db, new LocalKeyService(testKey()), undefined, NO_PROOF),
       staff: svc,
       logLevel: 'silent',
       rateLimitPerMinute: 10_000,

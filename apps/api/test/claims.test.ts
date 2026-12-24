@@ -8,7 +8,7 @@ import { newSecretToken } from '../src/crypto/tokens.js';
 import { DomainError } from '../src/domain-errors.js';
 import { buildApp, SESSION_COOKIE } from '../src/http/app.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 const db = testDb();
 const keys = new LocalKeyService(testKey());
@@ -19,7 +19,7 @@ const now = () => clock;
 const base = { db, keys, audit, notifier, publicBaseUrl: 'https://wardbell.invalid', now };
 const cases = new CaseService(base);
 const claims = new ClaimService(base);
-const companion = new CompanionService(db, keys, now);
+const companion = new CompanionService(db, keys, now, NO_PROOF);
 const app = await buildApp({
   db,
   companion,

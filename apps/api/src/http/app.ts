@@ -1,5 +1,10 @@
 import rateLimit from '@fastify/rate-limit';
-import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+} from 'fastify';
 import type { BellService } from '../bell/bell-service.js';
 import type { CaseService } from '../cases/case-service.js';
 import type { ConsoleService } from '../console/console-service.js';
@@ -144,10 +149,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const companion = deps.companion;
   if (companion) {
+    // The cookie is a bearer secret; the signature of the device key is what makes it useful.
+    const companionSession = (req: FastifyRequest) =>
+      companion.resolveSession(readCookie(req.headers.cookie, SESSION_COOKIE), {
+        method: req.method,
+        url: req.url,
+        header: req.headers['x-wb-proof'],
+      });
+    // The server time lets a phone with a wrong clock correct itself and sign again.
+    const unauthorised = (reply: FastifyReply) =>
+      reply
+        .header('x-wb-time', String(Math.floor(Date.now() / 1000)))
+        .status(401)
+        .send({ error: 'no_access' });
     // F-05. Read-only: a GET never grants, consumes or changes access (RT-04).
     app.get<{ Querystring: { lang?: string } }>('/api/companion/timeline', async (req, reply) => {
-      const ctx = await companion.resolveSession(readCookie(req.headers.cookie, SESSION_COOKIE));
-      if (!ctx) return reply.status(401).send({ error: 'no_access' });
+      const ctx = await companionSession(req);
+      if (!ctx) return unauthorised(reply);
       const q = req.query.lang;
       const lang = q === 'es' || q === 'en' ? q : ctx.language;
       const timeline = await companion.timeline(ctx, lang);
@@ -160,8 +178,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (deps.bell) {
       const bell = deps.bell;
       app.post('/api/companion/bell', async (req, reply) => {
-        const ctx = await companion.resolveSession(readCookie(req.headers.cookie, SESSION_COOKIE));
-        if (!ctx) return reply.status(401).send({ error: 'no_access' });
+        const ctx = await companionSession(req);
+        if (!ctx) return unauthorised(reply);
         return reply.status(201).send(await bell.ring(ctx));
       });
     }

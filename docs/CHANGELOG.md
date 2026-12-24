@@ -46,3 +46,5 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 - 24-dic · PR 11: un «No» es definitivo también ante una carrera con el reenvío (bloqueo del contacto en el mismo orden en validar, reenviar y rechazar; el rechazo cancela todos los enlaces abiertos de la persona y la validación rechaza contactos con rechazo). Texto del acompañante sin «no contienen información clínica». La consola avisa de que el envío es simulado. Aceptación y aviso completo, y retirada en casos cerrados: abiertos (Q-31).
 
 - 24-dic · PILOT_PLAN §5 y ADR 0003: la sesión portadora (alertas CodeQL #10 y #11 abiertas) pasa a criterio de entrada del primer caso real.
+
+- 24-dic · ADR 0011 (nuevo), DECISION_LOG (D-033, propuesta), TRACEABILITY: prueba de posesión de la clave del dispositivo en cada petición del acompañante (firma ECDSA con hora y nonce de un solo uso; migración 0011). Personal y puesto siguen con cookie portadora. #10 y #11 siguen abiertas.

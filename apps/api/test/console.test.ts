@@ -11,7 +11,7 @@ import { buildApp, STAFF_COOKIE } from '../src/http/app.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
 import { ReminderService } from '../src/reminders/reminder-service.js';
 import { STAFF_SESSION_POLICY, StaffSessionService } from '../src/staff/staff-session-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 // Invented data only. The console is PROVISIONAL (hito B web).
 const db = testDb();
@@ -34,7 +34,7 @@ const bell = new BellService(db, audit, now);
 const reminders = new ReminderService(db, now);
 const app = await buildApp({
   db,
-  companion: new CompanionService(db, keys, now),
+  companion: new CompanionService(db, keys, now, NO_PROOF),
   cases,
   bell,
   reminders,

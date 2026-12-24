@@ -65,6 +65,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
 | [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
 | [D-031](#d-031) | La consola es una tablet o PC compartido del puesto de enfermería, con acceso por enlace web y usuario y clave; envían estado Admisión y enfermería | Confirmada (cuentas individuales y bloqueo: Propuesta) |
+| [D-033](#d-033) | Prueba de posesión de la clave del dispositivo en cada petición del acompañante | Propuesta (implementada en el prototipo) |
 | [D-032](#d-032) | Alta del acompañante: el paciente autoriza en la tablet a la persona que elige; SMS neutro y el contacto entra con el nombre de pila del paciente | Propuesta (en construcción en el prototipo por orden de Mauricio) |
 
 ---
@@ -299,6 +300,14 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Consecuencias:** [ADR 0010](adr/0010-invitacion-sms-y-nombre-de-pila.md); [MVP_SCOPE F-02](MVP_SCOPE.md#f-02-alta-del-acompañante); escenarios de abuso A1 y A2.
 - **Reabrir si:** el DPD o el abogado no aceptan el nombre de pila como comprobación (variante reforzada: confirmación en el mostrador o código de activación para el ausente) o el SMS no es viable en algún país.
 
+
+### D-033
+
+- **Decisión (propuesta):** cada petición del acompañante lleva una firma con la clave del dispositivo, hora y nonce de un solo uso; la cookie sola ya no basta. Detalle y límites en el [ADR 0011](adr/0011-prueba-de-posesion-del-dispositivo.md).
+- **Estado:** Propuesta, implementada en el prototipo con datos inventados por orden de Mauricio («comienza con tu propuesta», 24-dic). Nada pasa a Confirmada sin su aprobación expresa.
+- **Alcance:** solo el acompañante. Personal y puesto siguen con cookie portadora.
+- **Relación con otras decisiones:** cumple en parte la condición del [ADR 0003](adr/0003-reclamacion-y-dispositivos.md); no cierra por sí sola los criterios de entrada de [PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real).
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -311,3 +320,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-22 | 0.6 | D-030 confirmada también en su parte de integración: el piloto va sin EMR y D-001 se mantiene; se investiga en paralelo qué expone el sistema de cada clínica. Cierra Q-28. |
 | 2026-12-22 | 0.7 | Nueva D-031: consola compartida del puesto de enfermería con acceso por usuario y clave; envían estado Admisión y enfermería (cierra Q-29). |
 | 2026-12-23 | 0.8 | Nueva D-032 (propuesta): el paciente autoriza en la tablet a quien elige; SMS neutro; el contacto entra con el nombre de pila del paciente. D-018 no se modifica. |
+| 2026-12-24 | 0.9 | Nueva D-033 (propuesta): prueba de posesión de la clave del dispositivo en cada petición del acompañante. |

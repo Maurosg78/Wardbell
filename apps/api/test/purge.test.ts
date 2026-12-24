@@ -7,7 +7,7 @@ import { hashToken, newSecretToken } from '../src/crypto/tokens.js';
 import { DomainError } from '../src/domain-errors.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
 import { PurgeService } from '../src/purge/purge-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 const db = testDb();
 const keys = new LocalKeyService(testKey());
@@ -23,7 +23,7 @@ const cases = new CaseService({
   publicBaseUrl: 'https://wardbell.invalid',
   now,
 });
-const companion = new CompanionService(db, keys, now);
+const companion = new CompanionService(db, keys, now, NO_PROOF);
 const purge = new PurgeService(db, keys, audit, now);
 
 let clinicId: string;

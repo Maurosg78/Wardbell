@@ -7,7 +7,7 @@ import { hashToken, newSecretToken } from '../src/crypto/tokens.js';
 import { DomainError } from '../src/domain-errors.js';
 import { buildApp, SESSION_COOKIE } from '../src/http/app.js';
 import { FakeNotifier, type Notifier } from '../src/notify/notifier.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 const db = testDb();
 const keys = new LocalKeyService(testKey());
@@ -23,7 +23,7 @@ const cases = new CaseService({
   publicBaseUrl: 'https://wardbell.invalid',
   now,
 });
-const companion = new CompanionService(db, keys, now);
+const companion = new CompanionService(db, keys, now, NO_PROOF);
 const app = await buildApp({ db, companion, logLevel: 'silent', rateLimitPerMinute: 1000 });
 
 let clinicId: string;
