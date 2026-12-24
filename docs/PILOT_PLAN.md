@@ -62,6 +62,7 @@ Las dos semanas de observación van separadas de las 6-8 semanas de uso real. De
 - [ ] EIPD decidida y documentada por la clínica, con asesoría y revisión de su DPD.
 - [ ] Canal aprobado por el DPD de la clínica: WhatsApp + SMS o, si no lo aprueba, SMS + web ([D-013](DECISION_LOG.md#d-013)).
 - [ ] Texto de autorización del paciente y aviso de privacidad del acompañante revisados en la revisión legal externa.
+- [ ] Cerrados los riesgos de sesión portadora (cookies del acompañante, del personal y del puesto): prueba de posesión de la clave del dispositivo en cada petición, doble factor y recuperación de contraseña del personal; las alertas CodeQL #2–#7, #9, #10 y #11 se reabren y se resuelven, no se descartan ([ADR 0003](adr/0003-reclamacion-y-dispositivos.md)).
 - [ ] Revisión de seguridad terminada; arquitectura y proveedores elegidos después de ella ([D-022](DECISION_LOG.md#d-022)).
 - [ ] Escenarios de abuso A1 a A8 de [MVP_SCOPE §5](MVP_SCOPE.md#5-requisitos-de-seguridad-y-privacidad-del-piloto) probados con resultado esperado ([D-010](DECISION_LOG.md#d-010)).
 - [ ] Catálogo base y variables revisados por la supervisora de la clínica.

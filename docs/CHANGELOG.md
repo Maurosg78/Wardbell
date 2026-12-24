@@ -44,3 +44,5 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 | 2026-12-24 | ADR 0010, DECISION_LOG (D-032), RISKS_AND_OPEN_QUESTIONS (Q-31), TRACEABILITY, (código) apps/api | Texto de la invitación con el nombre de la clínica; «No» definitivo (sin reenvío ni QR), decisión por persona en la tablet, retirada inmediata por el personal y tablet del paciente sin los demás casos en memoria. El cotejo del nombre queda como provisional y solo para datos inventados (Q-31). | Revisión de Mauricio del 24-dic sobre los diffs del alta por SMS. | D-032, Q-31, ADR 0010 |
 
 - 24-dic · PR 11: un «No» es definitivo también ante una carrera con el reenvío (bloqueo del contacto en el mismo orden en validar, reenviar y rechazar; el rechazo cancela todos los enlaces abiertos de la persona y la validación rechaza contactos con rechazo). Texto del acompañante sin «no contienen información clínica». La consola avisa de que el envío es simulado. Aceptación y aviso completo, y retirada en casos cerrados: abiertos (Q-31).
+
+- 24-dic · PILOT_PLAN §5 y ADR 0003: la sesión portadora (alertas CodeQL #10 y #11 abiertas) pasa a criterio de entrada del primer caso real.
