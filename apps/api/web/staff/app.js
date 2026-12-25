@@ -296,6 +296,11 @@ function authView() {
   ];
 }
 
+// A bell that sways beside the name while the Bell request is unanswered (silent, calm).
+function bellIcon() {
+  return h('span', { class: 'bell-icon', role: 'img', 'aria-label': 'Campana pendiente' }, '🔔');
+}
+
 function caseList() {
   const { cases } = state.snap;
   return h(
@@ -314,6 +319,7 @@ function caseList() {
             'button',
             {
               type: 'button',
+              class: c.bellPending ? 'bell-pending' : '',
               'aria-current': c.caseId === state.selected,
               onclick: () => {
                 state.selected = c.caseId;
@@ -321,14 +327,7 @@ function caseList() {
                 render();
               },
             },
-            h(
-              'span',
-              {},
-              c.bellPending ? h('span', { class: 'dot', title: 'Campana pendiente' }) : null,
-              c.firstName,
-              ' · ',
-              c.publicCode,
-            ),
+            h('span', {}, c.bellPending ? bellIcon() : null, c.firstName, ' · ', c.publicCode),
             h(
               'span',
               { class: 'muted' },
@@ -464,7 +463,7 @@ function casePanel() {
       ? h(
           'div',
           { class: 'notice' },
-          h('span', { class: 'dot' }),
+          bellIcon(),
           `Campana pendiente desde las ${clock(bell.requestedAt)} (${bell.minutesPending} min)${bell.escalated ? ' · también en el mostrador' : ''}. Sin sonido; sigue hasta que Admisión o enfermería envíe un estado de este caso.`,
         )
       : null,
