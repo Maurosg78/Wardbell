@@ -501,7 +501,7 @@ function casePanel() {
 
 /* ---------- new case: Admission types, the PATIENT authorises (ADR 0010, PROVISIONAL) ---------- */
 
-const blankContact = () => ({ name: '', knownAs: '', prefix: '+34', phone: '', language: 'es' });
+const blankContact = () => ({ name: '', prefix: '+34', phone: '', language: 'es' });
 const newAdm = () => ({
   step: 'form',
   firstName: '',
@@ -676,18 +676,6 @@ function patientScreen() {
   const names = a.contacts.map((c) => c.name.trim());
   const who = names.join(', ');
   const examples = a.examples;
-  const knownInputs = a.contacts.map((c, i) => {
-    const id = 'adm-known-' + String(i);
-    const input = h('input', {
-      id,
-      type: 'text',
-      autocomplete: 'off',
-      maxlength: 80,
-      value: c.knownAs || a.firstName.trim(),
-    });
-    input.addEventListener('input', () => (c.knownAs = input.value));
-    return h('div', {}, h('label', { for: id }, c.name.trim() + ' le conoce como:'), input);
-  });
   return h(
     'section',
     { class: 'card patient' },
@@ -747,7 +735,6 @@ function patientScreen() {
         );
       }),
     ),
-    ...knownInputs,
     h(
       'p',
       { class: 'muted' },
@@ -797,19 +784,16 @@ async function authorise() {
   state.error = '';
   render();
   try {
-    const first = a.firstName.trim().toLowerCase();
     a.result = await api('POST', '/api/staff/cases', {
       firstName: a.firstName.trim(),
       lastInitial: a.lastInitial.trim().toUpperCase(),
       authorization: { grantedBy: 'Paciente', textVersion: AUTH_TEXT_VERSION, channel: 'tablet' },
       contacts: a.contacts.map((c, i) => {
-        const known = c.knownAs.trim();
         return {
           phone: fullPhone(c),
           role: i === 0 ? 'primary' : 'secondary',
           language: c.language,
           name: c.name.trim(),
-          ...(known && known.toLowerCase() !== first ? { knownAs: known } : {}),
         };
       }),
     });
