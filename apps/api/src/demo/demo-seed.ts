@@ -61,33 +61,112 @@ export async function seedDemo(
     await d.staff.activate(code, u.username + usernameSuffix, DEMO_PASSWORD);
   }
 
-  const statuses: readonly [string, 'info' | 'action', string, string][] = [
-    ['admitted', 'info', 'Ingresado', 'Admitted'],
-    ['in_prep', 'info', 'En preparación', 'Getting ready'],
-    ['in_or', 'info', 'En quirófano', 'In the operating room'],
-    ['surgery_done', 'info', 'Intervención finalizada', 'Procedure finished'],
-    ['in_recovery', 'info', 'En recuperación', 'In recovery'],
-    ['delay', 'info', 'La intervención se retrasa', 'The procedure is running late'],
-    ['come_to_desk', 'action', 'Acérquese al mostrador', 'Please come to the front desk'],
-    ['ready_to_leave', 'action', 'Ya puede recoger a la persona', 'You can come and collect them'],
+  // Which places and delays go with each status (D-035): "En quirófano" never offers the desk.
+  type Seed = {
+    code: string;
+    kind: 'info' | 'action';
+    es: string;
+    en: string;
+    places: readonly string[] | 'none';
+    delay: boolean;
+  };
+  const statuses: readonly Seed[] = [
+    {
+      code: 'admitted',
+      kind: 'info',
+      es: 'Ingresado',
+      en: 'Admitted',
+      places: 'none',
+      delay: false,
+    },
+    {
+      code: 'in_prep',
+      kind: 'info',
+      es: 'En preparación',
+      en: 'Getting ready',
+      places: 'none',
+      delay: false,
+    },
+    {
+      code: 'in_or',
+      kind: 'info',
+      es: 'En quirófano',
+      en: 'In the operating room',
+      places: 'none',
+      delay: false,
+    },
+    {
+      code: 'surgery_done',
+      kind: 'info',
+      es: 'Intervención finalizada',
+      en: 'Procedure finished',
+      places: 'none',
+      delay: false,
+    },
+    {
+      code: 'in_recovery',
+      kind: 'info',
+      es: 'En recuperación',
+      en: 'In recovery',
+      places: ['recovery_room'],
+      delay: false,
+    },
+    {
+      code: 'delay',
+      kind: 'info',
+      es: 'La intervención se retrasa',
+      en: 'The procedure is running late',
+      places: 'none',
+      delay: true,
+    },
+    {
+      code: 'come_to_desk',
+      kind: 'action',
+      es: 'Acérquese al mostrador',
+      en: 'Please come to the front desk',
+      places: ['desk'],
+      delay: false,
+    },
+    {
+      code: 'ready_to_leave',
+      kind: 'action',
+      es: 'Ya puede recoger a la persona',
+      en: 'You can come and collect them',
+      places: ['desk', 'recovery_room'],
+      delay: false,
+    },
   ];
+  const statusIds: Record<string, string> = {};
   let order = 1;
-  for (const [code, kind, es, en] of statuses) {
-    await d.db.query(
-      `INSERT INTO catalog_status (clinic_id, code, kind, label_es, label_en, sort_order)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [clinicId, code, kind, es, en, order++],
+  for (const st of statuses) {
+    const r = await d.db.query<{ id: string }>(
+      `INSERT INTO catalog_status (clinic_id, code, kind, label_es, label_en, sort_order, place_policy, delay_policy)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [
+        clinicId,
+        st.code,
+        st.kind,
+        st.es,
+        st.en,
+        order++,
+        st.places === 'none' ? 'none' : 'listed',
+        st.delay ? 'any' : 'none',
+      ],
     );
+    const id = r.rows[0]?.id;
+    if (!id) throw new Error('status insert returned no id');
+    statusIds[st.code] = id;
   }
+  // A place says only where it is. It carries no purpose and no "go now": what the companion
+  // is asked to do is said by the status ("Acérquese al mostrador"), never by the place, or
+  // the same line would follow every status that uses that place.
   await d.db.query(
     `INSERT INTO variable_option (clinic_id, variable, code, label_es, label_en, sort_order,
-        directions_es, directions_en, purpose_es, purpose_en, go_now)
+        directions_es, directions_en)
      VALUES ($1,'place','desk','Mostrador','Front desk',1,
-        'Planta baja, junto a la entrada','Ground floor, by the entrance',
-        'Para recoger el informe de alta','To collect the discharge report',true),
+        'Planta baja, junto a la entrada','Ground floor, by the entrance'),
             ($1,'place','recovery_room','Sala de recuperación','Recovery room',2,
-        'Primera planta, a la derecha','First floor, on the right',
-        'Para acompañar a la persona','To be with the person',false)`,
+        'Primera planta, a la derecha','First floor, on the right')`,
     [clinicId],
   );
   await d.db.query(
@@ -96,6 +175,17 @@ export async function seedDemo(
             ($1,'delay','30min','Unos 30 minutos','About 30 minutes',2)`,
     [clinicId],
   );
+
+  for (const st of statuses) {
+    if (st.places === 'none') continue;
+    for (const place of st.places) {
+      await d.db.query(
+        `INSERT INTO status_place (status_id, place_option_id)
+         SELECT $1, id FROM variable_option WHERE clinic_id = $2 AND variable = 'place' AND code = $3`,
+        [statusIds[st.code], clinicId, place],
+      );
+    }
+  }
 
   // One invented case with a pending invitation, so the companion side can be tried at once.
   const admissionId = ids['admision-demo'];

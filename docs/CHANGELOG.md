@@ -54,3 +54,5 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 - 25-dic · ADR 0012, D-034, Q-32: se incorpora la recomendación de Mauricio (llaves FIDO2 con respaldo, mínimo dos administradores, soporte sin poder de restablecer, segundo factor en cada inicio, códigos de recuperación custodiados por el empleado). Sigue en propuesta.
 
 - 25-dic · ADR 0013 (nuevo), README: modo demo con datos inventados y SMS simulados (`npm run demo`), apartado del flujo de piloto; franja de demo, puerta de acceso con contraseña y bandeja de mensajes simulados.
+
+- 25-dic · DECISION_LOG (D-035), MVP_SCOPE F-08, ADR 0013 y consola: la Campana la cierra cualquier estado de Admisión o enfermería; cada estado admite solo lugares y demoras coherentes (migración 0012); el lugar «Mostrador» de la demo ya no arrastra «recoger el informe»; la bandeja de la demo marca los enlaces anulados; consola reordenada (estados agrupados, lugar, demora y Enviar juntos, acompañantes debajo, aviso de «Autorizado» arriba).

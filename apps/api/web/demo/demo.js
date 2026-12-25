@@ -33,9 +33,15 @@ async function messages() {
       return el(
         'li',
         { class: 'sms' },
-        el('span', { class: 'meta' }, `${time} · para ${m.to} · SIMULADO`),
+        el('span', { class: 'meta' }, `${time} · para ${m.to} · SIMULADO · enlace ${m.linkState}`),
         el('span', {}, m.text),
-        el('a', { href: m.link }, 'Abrir el enlace'),
+        m.linkState === 'vigente'
+          ? el('a', { href: m.link }, 'Abrir el enlace')
+          : el(
+              'span',
+              { class: 'meta' },
+              'Este enlace ya no sirve; use el más reciente o pida otro en el caso.',
+            ),
       );
     }),
   );

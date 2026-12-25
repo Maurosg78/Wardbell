@@ -240,7 +240,75 @@ fieldset.contact {
   gap: 0.75rem;
 }
 ul.contacts {
-  padding-left: 1.1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.contacts-block {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.contact-row:last-child {
+  border-bottom: 0;
+}
+.contact-row .who {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.status-group {
+  margin-bottom: 0.9rem;
+}
+.status-group h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+.statuses button.action-status {
+  border-style: dashed;
+}
+.send-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #faf8ff;
+}
+.send-bar .field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 11rem;
+}
+.send-bar .field[hidden] {
+  display: none;
+}
+.send-bar .muted {
+  margin: 0;
+  align-self: center;
+}
+.done-banner {
+  border-color: #b9e3c6;
+  background: linear-gradient(180deg, #f3fbf5, #ebf7ef);
+}
+.done-banner ul {
+  margin: 0.5rem 0 1rem;
 }
 
 .patient-only {

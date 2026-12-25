@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { hashToken } from '../crypto/tokens.js';
+import type { Db } from '../db/pool.js';
 import { DEMO_PASSWORD, DEMO_USERS } from './demo-seed.js';
 import type { DemoNotifier } from './demo-notifier.js';
 
@@ -25,7 +27,7 @@ const BANNER =
 
 export function registerDemo(
   app: FastifyInstance,
-  opts: { notifier: DemoNotifier; accessPassword?: string },
+  opts: { db: Db; notifier: DemoNotifier; accessPassword?: string },
 ): void {
   const html = read('index.html');
   const js = read('demo.js');
@@ -68,5 +70,26 @@ export function registerDemo(
     password: DEMO_PASSWORD,
     users: DEMO_USERS.map((u) => ({ username: u.username, name: u.name, role: u.role })),
   }));
-  app.get('/demo/api/messages', () => ({ messages: opts.notifier.list() }));
+  // Each message says whether its link still works: a newer link, a "No" or a use cancels it.
+  app.get('/demo/api/messages', async () => {
+    const out = [];
+    for (const m of opts.notifier.list()) {
+      const token = m.link.split('#')[1];
+      let state = 'sin enlace';
+      if (token) {
+        const r = await opts.db.query<{ state: string; expires_at: Date }>(
+          'SELECT state, expires_at FROM claim_token WHERE token_hash = $1',
+          [hashToken(token)],
+        );
+        const t = r.rows[0];
+        if (!t) state = 'desconocido';
+        else if (t.state === 'issued') state = t.expires_at > new Date() ? 'vigente' : 'caducado';
+        else if (t.state === 'used') state = 'usado';
+        else if (t.state === 'cancelled') state = 'anulado';
+        else state = t.state;
+      }
+      out.push({ ...m, linkState: state });
+    }
+    return { messages: out };
+  });
 }

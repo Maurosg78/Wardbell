@@ -58,7 +58,7 @@ const app = await buildApp({
   staffConsoleAssets: true,
   companionAssets: true,
 });
-registerDemo(app, { notifier, ...(accessPassword ? { accessPassword } : {}) });
+registerDemo(app, { db, notifier, ...(accessPassword ? { accessPassword } : {}) });
 await seedDemo({ db, audit, staff, cases, claims });
 
 const shutdown = async (): Promise<void> => {

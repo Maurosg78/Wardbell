@@ -65,6 +65,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
 | [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
 | [D-031](#d-031) | La consola es una tablet o PC compartido del puesto de enfermería, con acceso por enlace web y usuario y clave; envían estado Admisión y enfermería | Confirmada (cuentas individuales y bloqueo: Propuesta) |
+| [D-035](#d-035) | La Campana la cierra cualquier estado de Admisión o enfermería; cada estado admite solo lugares y demoras coherentes | Cambio ordenado por Mauricio (25-dic), a revisar con la clínica |
 | [D-034](#d-034) | Doble factor (llaves FIDO2; alternativa TOTP) y recuperación por otro administrador para todo el personal | Propuesta (solo texto, sin código) |
 | [D-033](#d-033) | Prueba de posesión de la clave del dispositivo en cada petición del acompañante | Propuesta (implementada en el prototipo) |
 | [D-032](#d-032) | Alta del acompañante: el paciente autoriza en la tablet a la persona que elige; SMS neutro y el contacto entra con el nombre de pila del paciente | Propuesta (en construcción en el prototipo por orden de Mauricio) |
@@ -316,6 +317,14 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Estado:** Propuesta, solo por escrito, para revisar con una clínica y su DPD. Sin código.
 - **Relación con otras decisiones:** condición de entrada de [PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real); completa el [ADR 0006](adr/0006-acceso-del-personal-usuario-y-clave.md). Preguntas abiertas en Q-32.
 
+
+### D-035
+
+- **Decisión:** (1) cualquier estado que envíe Admisión o enfermería para un caso con la Campana pendiente la cierra; antes solo la cerraba enfermería. El mostrador no envía estados y por tanto sigue sin poder cerrarla. (2) Cada estado del catálogo declara qué lugares y demoras admite (ninguno, una lista o cualquiera) y el servidor rechaza el resto; la consola solo ofrece los que encajan.
+- **Origen:** al probar la demo, Mauricio vio «En quirófano» con el lugar «Mostrador» invitando a acercarse ahora, y la Campana pendiente tras un estado de Admisión; el 25-dic ordenó corregirlo («comienza con las mejoras»).
+- **Estado:** cambio ordenado por Mauricio, en el prototipo con datos inventados. **Modifica en parte [D-005](#d-005)** (confirmada: «hasta que enfermería responde» pasa a «hasta que Admisión o enfermería envía un estado»). Falta revisarlo con una clínica: [Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01) sigue abierta para el mensaje intermedio del mostrador.
+- **Consecuencias:** el catálogo de cada clínica define sus reglas de lugar y demora; en la demo, el lugar solo dice dónde está y no lleva texto de «acérquese» (lo dice el estado).
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -330,3 +339,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-23 | 0.8 | Nueva D-032 (propuesta): el paciente autoriza en la tablet a quien elige; SMS neutro; el contacto entra con el nombre de pila del paciente. D-018 no se modifica. |
 | 2026-12-24 | 0.9 | Nueva D-033 (propuesta): prueba de posesión de la clave del dispositivo en cada petición del acompañante. |
 | 2026-12-25 | 0.10 | Nueva D-034 (propuesta): doble factor y recuperación del personal, solo por escrito. |
+| 2026-12-25 | 0.11 | Nueva D-035: la Campana la cierra cualquier estado de Admisión o enfermería (modifica en parte D-005); cada estado admite solo lugares y demoras coherentes. |

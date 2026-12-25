@@ -249,14 +249,34 @@ export class CaseService {
     const result = await withTransaction(this.#d.db, async (tx) => {
       await this.#assertStaff(tx, input.clinicId, input.staffId);
       await this.#assertSendable(tx, input.clinicId, input.caseId);
-      const st = await tx.query<{ kind: string }>(
-        `SELECT kind FROM catalog_status WHERE id = $1 AND clinic_id = $2 AND active`,
+      const st = await tx.query<{
+        kind: string;
+        place_policy: 'none' | 'listed' | 'any';
+        delay_policy: 'none' | 'any';
+      }>(
+        `SELECT kind, place_policy, delay_policy FROM catalog_status
+          WHERE id = $1 AND clinic_id = $2 AND active`,
         [input.catalogStatusId, input.clinicId],
       );
-      const kind = st.rows[0]?.kind;
-      if (!kind) throw new DomainError('invalid_input', 'catalogStatusId');
+      const status = st.rows[0];
+      if (!status) throw new DomainError('invalid_input', 'catalogStatusId');
+      const kind = status.kind;
       await this.#assertOption(tx, input.clinicId, 'place', input.placeOptionId);
       await this.#assertOption(tx, input.clinicId, 'delay', input.delayOptionId);
+      // The status decides which places and delays go with it (D-035).
+      if (input.placeOptionId !== undefined) {
+        if (status.place_policy === 'none') throw new DomainError('invalid_input', 'placeOptionId');
+        if (status.place_policy === 'listed') {
+          const ok = await tx.query(
+            'SELECT 1 FROM status_place WHERE status_id = $1 AND place_option_id = $2',
+            [input.catalogStatusId, input.placeOptionId],
+          );
+          if (ok.rowCount !== 1) throw new DomainError('invalid_input', 'placeOptionId');
+        }
+      }
+      if (input.delayOptionId !== undefined && status.delay_policy === 'none') {
+        throw new DomainError('invalid_input', 'delayOptionId');
+      }
       const ev = await tx.query<{ id: string }>(
         `INSERT INTO status_event (case_id, catalog_status_id, place_option_id, delay_option_id, author_id, created_at)
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,

@@ -28,7 +28,7 @@ const app = await buildApp({
   logLevel: 'silent',
   rateLimitPerMinute: 10_000,
 });
-registerDemo(app, { notifier, accessPassword: 'clave-de-acceso-demo' });
+registerDemo(app, { db, notifier, accessPassword: 'clave-de-acceso-demo' });
 
 const basic = (pw: string) => ({
   authorization: 'Basic ' + Buffer.from(`demo:${pw}`).toString('base64'),
@@ -93,6 +93,27 @@ describe('demo mode (invented data, simulated messages)', () => {
     expect(sms?.text).not.toMatch(/Luc[ií]a|Demo/);
     const page = await app.inject({ url: '/demo/demo.js', headers: ok });
     expect(page.body).toContain('SIMULADO');
+  });
+
+  it('marks which links still work: a newer link makes the older one "anulado"', async () => {
+    const list = async () =>
+      (await app.inject({ url: '/demo/api/messages', headers: ok })).json<{
+        messages: { to: string; linkState: string }[];
+      }>().messages;
+    const first = (await list()).find((m) => m.to === '+34600000111');
+    expect(first?.linkState).toBe('vigente');
+    const c = await db.query<{ id: string; clinic_id: string; staff_id: string }>(
+      `SELECT ct.id, pc.clinic_id,
+              (SELECT id FROM staff_user WHERE clinic_id = pc.clinic_id AND role = 'admission') AS staff_id
+         FROM contact ct JOIN patient_case pc ON pc.id = ct.case_id
+        WHERE pc.clinic_id = (SELECT id FROM clinic WHERE name = $1)
+        LIMIT 1`,
+      [clinicName],
+    );
+    const row = c.rows[0]!;
+    await claims.sendInvite(row.clinic_id, row.staff_id, row.id);
+    const after = (await list()).filter((m) => m.to === '+34600000111');
+    expect(after.map((m) => m.linkState)).toEqual(['vigente', 'anulado']);
   });
 
   it('keeps only the latest 50 messages', () => {

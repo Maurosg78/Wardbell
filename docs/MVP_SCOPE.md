@@ -86,8 +86,8 @@ Confirmado en [D-005](DECISION_LOG.md#d-005), incluida la persistencia visual; p
 - Se activa o desactiva por clínica.
 - En la web del acompañante hay tres estados visualmente distintos:
   - **Enviada:** confirmación inmediata de que la solicitud se registró, con la hora.
-  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que enfermería responda. Ningún texto promete plazo ni respuesta inmediata.
-  - **Respondida:** solo cuando enfermería responde con un estado del catálogo; la respuesta aparece en la línea de tiempo y la solicitud se cierra.
+  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que Admisión o enfermería envíe un estado de ese caso ([D-035](DECISION_LOG.md#d-035)). Ningún texto promete plazo ni respuesta inmediata.
+  - **Respondida:** solo cuando Admisión o enfermería envía un estado del catálogo para el caso ([D-035](DECISION_LOG.md#d-035)); la respuesta aparece en la línea de tiempo y la solicitud se cierra.
 - Un mensaje intermedio de otra persona (por ejemplo, del mostrador) no cambia el estado a respondida ([D-005](DECISION_LOG.md#d-005); si ese mensaje existe es [Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)).
 - Texto fijo junto al botón: no es para urgencias; para una urgencia o una duda médica, acérquese al mostrador o llame a la clínica. Para hablar del tratamiento o del procedimiento, la vía es el profesional responsable del procedimiento ([D-029](DECISION_LOG.md#d-029)).
 - Confirmado ([D-006](DECISION_LOG.md#d-006), 20-dic): disponible desde el inicio del caso; tras una solicitud, vuelve a estar disponible al cabo de una hora; junto al botón se avisa de que la respuesta depende de la capacidad del equipo en ese momento.

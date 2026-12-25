@@ -345,7 +345,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             placeOptionId,
             delayOptionId,
           } as never);
-          return reply.status(201).send(sent);
+          // D-035: any status from Admission or nursing answers the case's pending Bell.
+          const bellAnswered = deps.bell
+            ? await deps.bell.answerForCase(
+                ctx.clinicId,
+                ctx.staffId,
+                req.params.caseId,
+                sent.eventId,
+              )
+            : false;
+          return reply.status(201).send({ ...sent, bellAnswered });
         },
       );
       app.post<{ Params: { eventId: string } }>(
