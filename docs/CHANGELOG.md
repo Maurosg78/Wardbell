@@ -50,3 +50,5 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 - 24-dic · ADR 0011 (nuevo), DECISION_LOG (D-033, propuesta), TRACEABILITY: prueba de posesión de la clave del dispositivo en cada petición del acompañante (firma ECDSA con hora y nonce de un solo uso; migración 0011). Personal y puesto siguen con cookie portadora. #10 y #11 siguen abiertas.
 
 - 25-dic · ADR 0012 (nuevo), DECISION_LOG (D-034, propuesta), RISKS_AND_OPEN_QUESTIONS (Q-32): propuesta escrita de doble factor y recuperación del personal, sin código, para revisar antes de programar.
+
+- 25-dic · ADR 0012, D-034, Q-32: se incorpora la recomendación de Mauricio (llaves FIDO2 con respaldo, mínimo dos administradores, soporte sin poder de restablecer, segundo factor en cada inicio, códigos de recuperación custodiados por el empleado). Sigue en propuesta.
