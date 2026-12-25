@@ -27,7 +27,7 @@ del paciente       la web de avisos       Campanas pendientes
 | WhatsApp Business principal + SMS de respaldo; SMS + web si el DPD de la clínica no aprueba WhatsApp | Confirmado con condición ([D-013](DECISION_LOG.md#d-013)) | | |
 | Catálogo base de estados configurado por WardBell con cada clínica | Confirmado ([D-007](DECISION_LOG.md#d-007)) | Editor de catálogo para la clínica | v1.1 ([D-007](DECISION_LOG.md#d-007)) |
 | Variables de lista cerrada: lugar y demora | Confirmado ([D-008](DECISION_LOG.md#d-008)) | Variables con texto o números libres | Fuera |
-| Avisos de acción con confirmación, solo al principal | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Nota libre de 80 caracteres | Fase 2 si se justifica ([D-009](DECISION_LOG.md#d-009)) |
+| Avisos de acción con confirmación, solo al principal | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Mensaje propio opcional de 80 caracteres con cada estado | Cambio ordenado en el prototipo ([D-036](DECISION_LOG.md#d-036), modifica en parte D-009); a revisar con clínica y DPD |
 | Campana Silenciosa, activable por clínica | Confirmado ([D-005](DECISION_LOG.md#d-005)) | Chat libre familia-personal | Fuera ([D-003](DECISION_LOG.md#d-003)) |
 | Caducidad del acceso y purga tras el alta | Propuesta en Valencia ([D-014](DECISION_LOG.md#d-014)) | Apple/Google Wallet | Propuesto fuera ([D-023](DECISION_LOG.md#d-023)) |
 | Registro de auditoría de envíos y accesos | Propuesto | Pantalla de sala de espera | Fuera |
@@ -73,7 +73,7 @@ Confirmado en [D-018](DECISION_LOG.md#d-018); el canal depende de [D-013](DECISI
 ### F-06 Envío de estado en un toque (enfermería)
 - De abrir la lista a estado enviado: menos de 3 s y como máximo 2 toques.
 - Sin pantalla de confirmación; "Deshacer" disponible durante 5 s (P).
-- No existe ningún campo de texto libre ([D-009](DECISION_LOG.md#d-009)).
+- Único texto libre: el mensaje propio opcional de 80 caracteres de un estado ([D-036](DECISION_LOG.md#d-036)), cifrado, solo en la página del acompañante y nunca en el SMS; ningún otro campo es libre.
 
 ### F-07 Avisos de acción con confirmación
 - Solo llegan al contacto principal.
@@ -86,8 +86,8 @@ Confirmado en [D-005](DECISION_LOG.md#d-005), incluida la persistencia visual; p
 - Se activa o desactiva por clínica.
 - En la web del acompañante hay tres estados visualmente distintos:
   - **Enviada:** confirmación inmediata de que la solicitud se registró, con la hora.
-  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que enfermería responda. Ningún texto promete plazo ni respuesta inmediata.
-  - **Respondida:** solo cuando enfermería responde con un estado del catálogo; la respuesta aparece en la línea de tiempo y la solicitud se cierra.
+  - **Pendiente:** "Solicitud pendiente desde las 11:42", visible hasta que Admisión o enfermería envíe un estado de ese caso ([D-035](DECISION_LOG.md#d-035)). Ningún texto promete plazo ni respuesta inmediata.
+  - **Respondida:** solo cuando Admisión o enfermería envía un estado del catálogo para el caso ([D-035](DECISION_LOG.md#d-035)); la respuesta aparece en la línea de tiempo y la solicitud se cierra.
 - Un mensaje intermedio de otra persona (por ejemplo, del mostrador) no cambia el estado a respondida ([D-005](DECISION_LOG.md#d-005); si ese mensaje existe es [Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01)).
 - Texto fijo junto al botón: no es para urgencias; para una urgencia o una duda médica, acérquese al mostrador o llame a la clínica. Para hablar del tratamiento o del procedimiento, la vía es el profesional responsable del procedimiento ([D-029](DECISION_LOG.md#d-029)).
 - Confirmado ([D-006](DECISION_LOG.md#d-006), 20-dic): disponible desde el inicio del caso; tras una solicitud, vuelve a estar disponible al cabo de una hora; junto al botón se avisa de que la respuesta depende de la capacidad del equipo en ese momento.

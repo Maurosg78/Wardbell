@@ -331,12 +331,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (deps.cases) {
       const caseSvc = deps.cases;
       // Q-29: Admission and nursing send statuses. Clinic and person come from the session;
-      // the body only names catalogue ids (no free text, D-009).
+      // the body names catalogue ids plus an optional note of at most 80 characters (D-036).
       app.post<{ Params: { caseId: string }; Body: Record<string, unknown> }>(
         '/api/staff/cases/:caseId/statuses',
         async (req, reply) => {
           const ctx = await requireStaff(req.headers.cookie, STATUS_SENDERS);
-          const { catalogStatusId, placeOptionId, delayOptionId } = req.body;
+          const { catalogStatusId, placeOptionId, delayOptionId, note } = req.body;
           const sent = await caseSvc.sendStatus({
             clinicId: ctx.clinicId,
             staffId: ctx.staffId,
@@ -344,8 +344,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             catalogStatusId,
             placeOptionId,
             delayOptionId,
+            note,
           } as never);
-          return reply.status(201).send(sent);
+          // D-035: any status from Admission or nursing answers the case's pending Bell.
+          const bellAnswered = deps.bell
+            ? await deps.bell.answerForCase(
+                ctx.clinicId,
+                ctx.staffId,
+                req.params.caseId,
+                sent.eventId,
+              )
+            : false;
+          return reply.status(201).send({ ...sent, bellAnswered });
         },
       );
       app.post<{ Params: { eventId: string } }>(

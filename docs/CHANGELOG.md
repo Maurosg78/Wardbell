@@ -48,3 +48,14 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 - 24-dic · PILOT_PLAN §5 y ADR 0003: la sesión portadora (alertas CodeQL #10 y #11 abiertas) pasa a criterio de entrada del primer caso real.
 
 - 24-dic · ADR 0011 (nuevo), DECISION_LOG (D-033, propuesta), TRACEABILITY: prueba de posesión de la clave del dispositivo en cada petición del acompañante (firma ECDSA con hora y nonce de un solo uso; migración 0011). Personal y puesto siguen con cookie portadora. #10 y #11 siguen abiertas.
+
+- 25-dic · ADR 0012 (nuevo), DECISION_LOG (D-034, propuesta), RISKS_AND_OPEN_QUESTIONS (Q-32): propuesta escrita de doble factor y recuperación del personal, sin código, para revisar antes de programar.
+
+- 25-dic · ADR 0012, D-034, Q-32: se incorpora la recomendación de Mauricio (llaves FIDO2 con respaldo, mínimo dos administradores, soporte sin poder de restablecer, segundo factor en cada inicio, códigos de recuperación custodiados por el empleado). Sigue en propuesta.
+
+- 25-dic · ADR 0013 (nuevo), README: modo demo con datos inventados y SMS simulados (`npm run demo`), apartado del flujo de piloto; franja de demo, puerta de acceso con contraseña y bandeja de mensajes simulados.
+
+- 25-dic · DECISION_LOG (D-035), MVP_SCOPE F-08, ADR 0013 y consola: la Campana la cierra cualquier estado de Admisión o enfermería; cada estado admite solo lugares y demoras coherentes (migración 0012); el lugar «Mostrador» de la demo ya no arrastra «recoger el informe»; la bandeja de la demo marca los enlaces anulados; consola reordenada (estados agrupados, lugar, demora y Enviar juntos, acompañantes debajo, aviso de «Autorizado» arriba).
+- 25-dic · DECISION_LOG (D-036), RISKS_AND_OPEN_QUESTIONS (Q-33), MVP_SCOPE y consola: mensaje propio opcional de 80 caracteres con cada estado, cifrado con la clave del caso y visible solo en la página del acompañante (migración 0013).
+- 25-dic · consola: la Campana pendiente se ve como una campana que se mece junto al nombre y una tarjeta que se ilumina y se difumina despacio, sin sonido y quieta con «reducir movimiento».
+- 25-dic · ADR 0010 y consola: la pantalla del paciente ya no pide «le conoce como» (cero fricción, por orden de Mauricio); el acompañante escribe el nombre de pila de la ficha, con la tolerancia actual.

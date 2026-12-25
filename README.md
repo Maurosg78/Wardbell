@@ -18,4 +18,13 @@ npm test               # necesita TEST_DATABASE_URL o la base local wardbell_tes
 npm run lint && npm run typecheck
 ```
 
+### Demo (datos inventados, SMS simulados)
+
+```bash
+npm run migrate
+npm run demo -w @wardbell/api     # http://localhost:3000/demo
+```
+
+Monta todo con una clínica ficticia; la página `/demo` da las cuentas y muestra los «SMS» simulados (no sale ninguno). Fuera de `localhost` exige `DEMO_ACCESS_PASSWORD`. Ver [ADR 0013](docs/adr/0013-modo-demo.md).
+
 Estándares obligatorios: [docs/DEVELOPMENT_PLAN.md §5](docs/DEVELOPMENT_PLAN.md). Trazabilidad: [docs/TRACEABILITY.md](docs/TRACEABILITY.md). Seguridad: [SECURITY.md](SECURITY.md).

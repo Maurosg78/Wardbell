@@ -5,8 +5,9 @@ import { DomainError } from '../domain-errors.js';
 
 /**
  * Silent Bell (F-08, D-005, D-006). The companion can ask for an update; the
- * request stays pending until a nurse answers WITH A CATALOGUE STATUS. A
- * message from the front desk never closes it (D-005). No free text exists on
+
+ * request stays pending until Admission or nursing sends a CATALOGUE STATUS for the
+ * case (D-035; before, only nursing). A message from the front desk never closes it (D-005). No free text exists on
  * either side (D-009).
  *
  * PROVISIONAL parameters (D-006): primary contact only (Q-07), available from
@@ -148,6 +149,33 @@ export class BellService {
         escalated: minutes >= BELL_POLICY.escalateAfterMinutes,
       });
     });
+  }
+
+  /**
+   * Any status sent by Admission or nursing answers the case's pending request
+   * (D-035; it replaces "only nursing answers"). Returns whether one was closed.
+   * The front desk sends no statuses, so it still cannot close a request (D-005).
+   */
+  async answerForCase(
+    clinicId: string,
+    staffId: string,
+    caseId: string,
+    statusEventId: string,
+  ): Promise<boolean> {
+    const b = await this.#db.query<{ id: string }>(
+      `SELECT b.id FROM bell_request b JOIN patient_case c ON c.id = b.case_id
+        WHERE b.case_id = $1 AND c.clinic_id = $2 AND b.answered_at IS NULL`,
+      [caseId, clinicId],
+    );
+    const bellId = b.rows[0]?.id;
+    if (!bellId) return false;
+    try {
+      await this.answer(clinicId, staffId, bellId, statusEventId);
+      return true;
+    } catch (e) {
+      if (e instanceof DomainError && e.code === 'not_found') return false; // closed meanwhile
+      throw e;
+    }
   }
 
   /**

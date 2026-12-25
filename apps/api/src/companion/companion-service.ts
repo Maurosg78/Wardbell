@@ -36,6 +36,7 @@ export type TimelineEntry = Readonly<{
   /** Where to go and why, with whether to go now (hito B, "no sé adónde ir"). */
   placeInfo: Readonly<{ directions: string | null; purpose: string | null; goNow: boolean }> | null;
   delay: string | null;
+  note: string | null;
 }>;
 
 export type Timeline = Readonly<{
@@ -170,10 +171,11 @@ export class CompanionService {
       purpose: string | null;
       go_now: boolean | null;
       delay: string | null;
+      note_enc: Buffer | null;
     }>(
       `SELECT e.created_at, s.${col} AS label, s.kind, p.${col} AS place, p.id AS place_id,
               p.directions_${lang} AS directions, p.purpose_${lang} AS purpose, p.go_now,
-              d.${col} AS delay
+              d.${col} AS delay, e.note_enc
          FROM status_event e
          JOIN catalog_status s ON s.id = e.catalog_status_id
          LEFT JOIN variable_option p ON p.id = e.place_option_id
@@ -202,6 +204,7 @@ export class CompanionService {
               })
             : null,
           delay: e.delay,
+          note: e.note_enc ? decryptField(key, ctx.caseId, 'status_note', e.note_enc) : null,
         }),
       ),
     });

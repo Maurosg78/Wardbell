@@ -296,6 +296,11 @@ function authView() {
   ];
 }
 
+// A bell that sways beside the name while the Bell request is unanswered (silent, calm).
+function bellIcon() {
+  return h('span', { class: 'bell-icon', role: 'img', 'aria-label': 'Campana pendiente' }, '🔔');
+}
+
 function caseList() {
   const { cases } = state.snap;
   return h(
@@ -314,6 +319,7 @@ function caseList() {
             'button',
             {
               type: 'button',
+              class: c.bellPending ? 'bell-pending' : '',
               'aria-current': c.caseId === state.selected,
               onclick: () => {
                 state.selected = c.caseId;
@@ -321,14 +327,7 @@ function caseList() {
                 render();
               },
             },
-            h(
-              'span',
-              {},
-              c.bellPending ? h('span', { class: 'dot', title: 'Campana pendiente' }) : null,
-              c.firstName,
-              ' · ',
-              c.publicCode,
-            ),
+            h('span', {}, c.bellPending ? bellIcon() : null, c.firstName, ' · ', c.publicCode),
             h(
               'span',
               { class: 'muted' },
@@ -345,42 +344,96 @@ function casePanel() {
   const c = state.snap.cases.find((x) => x.caseId === state.selected);
   if (!c) return h('section', { class: 'card' }, h('p', { class: 'muted' }, 'Elija un caso.'));
   const canSend = ['admission', 'nurse'].includes(state.snap.role);
-  const canAnswer = ['nurse', 'clinic_admin'].includes(state.snap.role);
   const bell = state.snap.bells.find((b) => b.caseId === c.caseId);
   let chosen = null;
-  const place = h(
-    'select',
-    { id: 'place' },
-    h('option', { value: '' }, '— sin lugar —'),
-    state.snap.catalog.places.map((p) => h('option', { value: p.id }, p.label)),
+  // Each status admits only the places and delays that go with it (D-035): the choice of place
+  // and delay appears only for a status that takes them, right under the status and beside Send.
+  const place = h('select', { id: 'place' });
+  const delay = h('select', { id: 'delay' });
+  const placeField = h(
+    'div',
+    { class: 'field', hidden: true },
+    h('label', { for: 'place' }, 'Lugar'),
+    place,
   );
-  const delay = h(
-    'select',
-    { id: 'delay' },
-    h('option', { value: '' }, '— sin demora —'),
-    state.snap.catalog.delays.map((d) => h('option', { value: d.id }, d.label)),
+  const delayField = h(
+    'div',
+    { class: 'field', hidden: true },
+    h('label', { for: 'delay' }, 'Demora'),
+    delay,
   );
-  const send = h(
-    'button',
-    { class: 'primary', type: 'button', disabled: true },
-    bell && canAnswer ? 'Enviar y contestar la Campana' : 'Enviar',
+  // D-036: optional own text for the companion page, short and never clinical.
+  const note = h('input', { id: 'note', type: 'text', maxlength: '80', autocomplete: 'off' });
+  const noteField = h(
+    'div',
+    { class: 'field note-field' },
+    h('label', { for: 'note' }, 'Mensaje propio (opcional, máximo 80 caracteres)'),
+    note,
+    h(
+      'p',
+      { class: 'muted' },
+      'No escriba datos clínicos ni de salud. Lo verá solo la persona acompañante dentro de la página; el SMS nunca lo lleva.',
+    ),
   );
-  const buttons = state.snap.catalog.statuses.map((s) => {
-    const b = h(
-      'button',
-      {
-        type: 'button',
-        'aria-pressed': false,
-        onclick: () => {
-          chosen = s.id;
-          buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-          send.disabled = !canSend;
-        },
-      },
-      s.label,
+  const hint = h(
+    'p',
+    { class: 'muted' },
+    canSend ? 'Elija un estado.' : 'Su rol no envía estados.',
+  );
+  const send = h('button', { class: 'primary', type: 'button', disabled: true }, 'Enviar');
+  const fill = (select, none, options) => {
+    select.replaceChildren(
+      h('option', { value: '' }, none),
+      ...options.map((o) => h('option', { value: o.id }, o.label)),
     );
-    return b;
-  });
+  };
+  const offer = (st) => {
+    const places = state.snap.catalog.places.filter(
+      (p) => st.placeIds === null || st.placeIds.includes(p.id),
+    );
+    fill(place, '— sin lugar —', places);
+    fill(delay, '— sin demora —', state.snap.catalog.delays);
+    // With a single possible place there is nothing to choose: it comes selected.
+    if (places.length === 1) place.value = places[0].id;
+    placeField.hidden = places.length === 0;
+    delayField.hidden = !st.allowsDelay;
+    hint.textContent = '';
+    send.textContent = (bell ? 'Enviar y contestar la Campana: «' : 'Enviar: «') + st.label + '»';
+  };
+  const group = (kind, title, note) => {
+    const list = state.snap.catalog.statuses.filter((s) => s.kind === kind);
+    if (!list.length) return null;
+    return h(
+      'div',
+      { class: 'status-group' },
+      h('h4', {}, title, h('span', { class: 'muted' }, ' · ' + note)),
+      h(
+        'div',
+        { class: 'statuses' },
+        list.map((s) => {
+          const b = h(
+            'button',
+            {
+              type: 'button',
+              class: kind === 'action' ? 'action-status' : '',
+              'aria-pressed': false,
+              disabled: !canSend,
+              onclick: () => {
+                chosen = s.id;
+                offer(s);
+                for (const x of document.querySelectorAll('.statuses button')) {
+                  x.setAttribute('aria-pressed', String(x === b));
+                }
+                send.disabled = !canSend;
+              },
+            },
+            s.label,
+          );
+          return b;
+        }),
+      ),
+    );
+  };
   send.addEventListener('click', async () => {
     if (!chosen) return;
     try {
@@ -389,9 +442,8 @@ function casePanel() {
         catalogStatusId: chosen,
         placeOptionId: place.value || undefined,
         delayOptionId: delay.value || undefined,
+        note: note.value.trim() || undefined,
       });
-      if (bell && canAnswer)
-        await api('POST', `/api/staff/bell/${bell.bellId}/answer`, { statusEventId: sent.eventId });
       state.undo = { eventId: sent.eventId, until: Date.now() + UNDO_MS };
       setTimeout(() => {
         state.undo = null;
@@ -411,18 +463,15 @@ function casePanel() {
       ? h(
           'div',
           { class: 'notice' },
-          h('span', { class: 'dot' }),
-          `Campana pendiente desde las ${clock(bell.requestedAt)} (${bell.minutesPending} min)${bell.escalated ? ' · también en el mostrador' : ''}. Sin sonido; sigue hasta que enfermería conteste con un estado.`,
+          bellIcon(),
+          `Campana pendiente desde las ${clock(bell.requestedAt)} (${bell.minutesPending} min)${bell.escalated ? ' · también en el mostrador' : ''}. Sin sonido; sigue hasta que Admisión o enfermería envíe un estado de este caso.`,
         )
       : null,
-    contactsSection(c),
-    canSend ? null : h('p', { class: 'muted' }, 'Su rol no envía estados.'),
-    h('div', { class: 'statuses' }, buttons),
-    h('label', { for: 'place' }, 'Lugar (opcional)'),
-    place,
-    h('label', { for: 'delay' }, 'Demora (opcional)'),
-    delay,
-    h('p', {}, send),
+    h('h3', {}, 'Enviar un estado'),
+    group('info', 'Informan de dónde está la persona', 'en el orden del recorrido'),
+    group('action', 'Piden algo al acompañante', 'necesitan que actúe'),
+    canSend ? noteField : null,
+    h('div', { class: 'send-bar' }, placeField, delayField, hint, send),
     state.undo
       ? h(
           'p',
@@ -446,12 +495,13 @@ function casePanel() {
           ),
         )
       : null,
+    contactsSection(c),
   );
 }
 
 /* ---------- new case: Admission types, the PATIENT authorises (ADR 0010, PROVISIONAL) ---------- */
 
-const blankContact = () => ({ name: '', knownAs: '', prefix: '+34', phone: '', language: 'es' });
+const blankContact = () => ({ name: '', prefix: '+34', phone: '', language: 'es' });
 const newAdm = () => ({
   step: 'form',
   firstName: '',
@@ -626,18 +676,6 @@ function patientScreen() {
   const names = a.contacts.map((c) => c.name.trim());
   const who = names.join(', ');
   const examples = a.examples;
-  const knownInputs = a.contacts.map((c, i) => {
-    const id = 'adm-known-' + String(i);
-    const input = h('input', {
-      id,
-      type: 'text',
-      autocomplete: 'off',
-      maxlength: 80,
-      value: c.knownAs || a.firstName.trim(),
-    });
-    input.addEventListener('input', () => (c.knownAs = input.value));
-    return h('div', {}, h('label', { for: id }, c.name.trim() + ' le conoce como:'), input);
-  });
   return h(
     'section',
     { class: 'card patient' },
@@ -697,7 +735,6 @@ function patientScreen() {
         );
       }),
     ),
-    ...knownInputs,
     h(
       'p',
       { class: 'muted' },
@@ -747,19 +784,16 @@ async function authorise() {
   state.error = '';
   render();
   try {
-    const first = a.firstName.trim().toLowerCase();
     a.result = await api('POST', '/api/staff/cases', {
       firstName: a.firstName.trim(),
       lastInitial: a.lastInitial.trim().toUpperCase(),
       authorization: { grantedBy: 'Paciente', textVersion: AUTH_TEXT_VERSION, channel: 'tablet' },
       contacts: a.contacts.map((c, i) => {
-        const known = c.knownAs.trim();
         return {
           phone: fullPhone(c),
           role: i === 0 ? 'primary' : 'secondary',
           language: c.language,
           name: c.name.trim(),
-          ...(known && known.toLowerCase() !== first ? { knownAs: known } : {}),
         };
       }),
     });
@@ -791,7 +825,7 @@ function doneScreen() {
   const a = state.adm;
   return h(
     'section',
-    { class: 'card' },
+    { class: 'card done-banner', role: 'status' },
     h('h2', {}, 'Autorizado · caso ' + a.result.publicCode),
     h(
       'p',
@@ -844,7 +878,7 @@ function doneScreen() {
 
 function newCaseForm() {
   if (!['admission', 'clinic_admin'].includes(state.snap.role)) return null;
-  if (!state.adm) {
+  if (!state.adm || state.adm.step === 'done') {
     return h(
       'section',
       { class: 'card' },
@@ -869,7 +903,6 @@ function newCaseForm() {
     );
   }
   if (state.adm.step === 'patient') return patientScreen();
-  if (state.adm.step === 'done') return doneScreen();
   return admissionForm();
 }
 
@@ -915,7 +948,7 @@ function contactsSection(c) {
   if (!c.contacts.length) return null;
   return h(
     'div',
-    {},
+    { class: 'contacts-block' },
     h('h3', {}, 'Acompañantes'),
     h(
       'ul',
@@ -923,21 +956,31 @@ function contactsSection(c) {
       c.contacts.map((ct) =>
         h(
           'li',
-          {},
-          h('strong', {}, ct.name ?? 'Sin nombre'),
-          ' · ',
-          ct.role === 'primary' ? 'principal' : 'secundario',
-          ' · ',
-          CONTACT_STATUS[ct.status],
-          state.resend[ct.contactId] === 'failed' ? ' · el último envío falló' : '',
-          canInvite && ct.status !== 'linked' && ct.status !== 'declined'
-            ? h(
-                'button',
-                { type: 'button', onclick: () => void resend(ct.contactId) },
-                ct.status === 'not_sent' ? 'Enviar enlace' : 'Enviar enlace nuevo',
-              )
-            : null,
-          canWithdraw ? withdrawButton(ct) : null,
+          { class: 'contact-row' },
+          h(
+            'div',
+            { class: 'who' },
+            h('strong', {}, ct.name ?? 'Sin nombre'),
+            h('span', { class: 'muted' }, ct.role === 'primary' ? ' · principal' : ' · secundario'),
+            h(
+              'div',
+              { class: 'muted' },
+              CONTACT_STATUS[ct.status] +
+                (state.resend[ct.contactId] === 'failed' ? ' · el último envío falló' : ''),
+            ),
+          ),
+          h(
+            'div',
+            { class: 'row-actions' },
+            canInvite && ct.status !== 'linked' && ct.status !== 'declined'
+              ? h(
+                  'button',
+                  { type: 'button', onclick: () => void resend(ct.contactId) },
+                  ct.status === 'not_sent' ? 'Enviar enlace' : 'Enviar enlace nuevo',
+                )
+              : null,
+            canWithdraw ? withdrawButton(ct) : null,
+          ),
         ),
       ),
     ),
@@ -1018,6 +1061,7 @@ function mainView() {
             '. Es un recordatorio solo para el personal.',
         )
       : null,
+    state.adm?.step === 'done' ? doneScreen() : null,
     h('div', { class: 'grid' }, h('div', {}, caseList(), newCaseForm()), casePanel()),
   ];
 }

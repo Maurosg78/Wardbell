@@ -43,7 +43,14 @@ export type ConsoleCase = Readonly<{
 }>;
 
 export type ConsoleCatalog = Readonly<{
-  statuses: readonly { id: string; label: string; kind: 'info' | 'action' }[];
+  statuses: readonly {
+    id: string;
+    label: string;
+    kind: 'info' | 'action';
+    /** Places that go with this status; null = any, empty = none. */
+    placeIds: readonly string[] | null;
+    allowsDelay: boolean;
+  }[];
   places: readonly { id: string; label: string }[];
   delays: readonly { id: string; label: string }[];
 }>;
@@ -195,8 +202,13 @@ export class ConsoleService {
       id: string;
       label_es: string;
       kind: 'info' | 'action';
+      place_policy: 'none' | 'listed' | 'any';
+      delay_policy: 'none' | 'any';
+      place_ids: string[] | null;
     }>(
-      `SELECT id, label_es, kind FROM catalog_status WHERE clinic_id = $1 AND active ORDER BY sort_order`,
+      `SELECT s.id, s.label_es, s.kind, s.place_policy, s.delay_policy,
+              (SELECT array_agg(sp.place_option_id::text) FROM status_place sp WHERE sp.status_id = s.id) AS place_ids
+         FROM catalog_status s WHERE s.clinic_id = $1 AND s.active ORDER BY s.sort_order`,
       [ctx.clinicId],
     );
     const options = await this.#db.query<{
@@ -212,7 +224,14 @@ export class ConsoleService {
       role: ctx.role,
       cases,
       catalog: Object.freeze({
-        statuses: statuses.rows.map((s) => ({ id: s.id, label: s.label_es, kind: s.kind })),
+        statuses: statuses.rows.map((s) => ({
+          id: s.id,
+          label: s.label_es,
+          kind: s.kind,
+          placeIds:
+            s.place_policy === 'any' ? null : s.place_policy === 'none' ? [] : (s.place_ids ?? []),
+          allowsDelay: s.delay_policy === 'any',
+        })),
         places: options.rows
           .filter((o) => o.variable === 'place')
           .map((o) => ({ id: o.id, label: o.label_es })),

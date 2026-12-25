@@ -240,7 +240,75 @@ fieldset.contact {
   gap: 0.75rem;
 }
 ul.contacts {
-  padding-left: 1.1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.contacts-block {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.contact-row:last-child {
+  border-bottom: 0;
+}
+.contact-row .who {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.status-group {
+  margin-bottom: 0.9rem;
+}
+.status-group h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+.statuses button.action-status {
+  border-style: dashed;
+}
+.send-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #faf8ff;
+}
+.send-bar .field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 11rem;
+}
+.send-bar .field[hidden] {
+  display: none;
+}
+.send-bar .muted {
+  margin: 0;
+  align-self: center;
+}
+.done-banner {
+  border-color: #b9e3c6;
+  background: linear-gradient(180deg, #f3fbf5, #ebf7ef);
+}
+.done-banner ul {
+  margin: 0.5rem 0 1rem;
 }
 
 .patient-only {
@@ -250,4 +318,65 @@ ul.contacts {
 .patient .bignum {
   display: block;
   font-size: 1.4rem;
+}
+
+.note-field {
+  margin-top: 0.75rem;
+}
+.note-field input {
+  width: 100%;
+  max-width: 32rem;
+}
+
+/* Pending Bell: a bell that sways beside the name and a card that slowly glows and fades.
+   Silent and calm, not an emergency alarm. Still for people who reduce motion. */
+.bell-icon {
+  display: inline-block;
+  margin-right: 6px;
+  transform-origin: 50% 8%;
+  animation: bell-sway 3.6s ease-in-out infinite;
+}
+ul.cases li button.bell-pending {
+  border-color: #ffc98a;
+  animation: bell-glow 3.6s ease-in-out infinite;
+}
+@keyframes bell-sway {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10% {
+    transform: rotate(14deg);
+  }
+  22% {
+    transform: rotate(-11deg);
+  }
+  34% {
+    transform: rotate(7deg);
+  }
+  46% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes bell-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 150, 60, 0);
+    background-color: #fff;
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(255, 150, 60, 0.45);
+    background-color: #fff3e3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-icon,
+  ul.cases li button.bell-pending {
+    animation: none;
+  }
+  ul.cases li button.bell-pending {
+    box-shadow: 0 0 10px 1px rgba(255, 150, 60, 0.4);
+    background-color: #fff3e3;
+  }
 }
