@@ -48,3 +48,5 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 - 24-dic · PILOT_PLAN §5 y ADR 0003: la sesión portadora (alertas CodeQL #10 y #11 abiertas) pasa a criterio de entrada del primer caso real.
 
 - 24-dic · ADR 0011 (nuevo), DECISION_LOG (D-033, propuesta), TRACEABILITY: prueba de posesión de la clave del dispositivo en cada petición del acompañante (firma ECDSA con hora y nonce de un solo uso; migración 0011). Personal y puesto siguen con cookie portadora. #10 y #11 siguen abiertas.
+
+- 25-dic · ADR 0012 (nuevo), DECISION_LOG (D-034, propuesta), RISKS_AND_OPEN_QUESTIONS (Q-32): propuesta escrita de doble factor y recuperación del personal, sin código, para revisar antes de programar.

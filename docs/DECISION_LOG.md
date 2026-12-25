@@ -65,6 +65,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-029](#d-029) | Términos de uso: solo actualizaciones de estado; lo clínico, solo con el profesional responsable | Confirmada |
 | [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
 | [D-031](#d-031) | La consola es una tablet o PC compartido del puesto de enfermería, con acceso por enlace web y usuario y clave; envían estado Admisión y enfermería | Confirmada (cuentas individuales y bloqueo: Propuesta) |
+| [D-034](#d-034) | Doble factor (TOTP) y recuperación por otro administrador para todo el personal | Propuesta (solo texto, sin código) |
 | [D-033](#d-033) | Prueba de posesión de la clave del dispositivo en cada petición del acompañante | Propuesta (implementada en el prototipo) |
 | [D-032](#d-032) | Alta del acompañante: el paciente autoriza en la tablet a la persona que elige; SMS neutro y el contacto entra con el nombre de pila del paciente | Propuesta (en construcción en el prototipo por orden de Mauricio) |
 
@@ -308,6 +309,13 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Alcance:** solo el acompañante. Personal y puesto siguen con cookie portadora.
 - **Relación con otras decisiones:** cumple en parte la condición del [ADR 0003](adr/0003-reclamacion-y-dispositivos.md); no cierra por sí sola los criterios de entrada de [PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real).
 
+
+### D-034
+
+- **Decisión (propuesta):** todo el personal usa un segundo factor (TOTP, o llaves FIDO2 si la clínica lo prefiere) y se recupera por códigos de un solo uso o por el restablecimiento de otro administrador, nunca por correo o SMS. Detalle en el [ADR 0012](adr/0012-doble-factor-y-recuperacion-del-personal.md).
+- **Estado:** Propuesta, solo por escrito, para revisar con una clínica y su DPD. Sin código.
+- **Relación con otras decisiones:** condición de entrada de [PILOT_PLAN §5](PILOT_PLAN.md#5-criterios-de-entrada-antes-del-primer-caso-real); completa el [ADR 0006](adr/0006-acceso-del-personal-usuario-y-clave.md). Preguntas abiertas en Q-32.
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -321,3 +329,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-22 | 0.7 | Nueva D-031: consola compartida del puesto de enfermería con acceso por usuario y clave; envían estado Admisión y enfermería (cierra Q-29). |
 | 2026-12-23 | 0.8 | Nueva D-032 (propuesta): el paciente autoriza en la tablet a quien elige; SMS neutro; el contacto entra con el nombre de pila del paciente. D-018 no se modifica. |
 | 2026-12-24 | 0.9 | Nueva D-033 (propuesta): prueba de posesión de la clave del dispositivo en cada petición del acompañante. |
+| 2026-12-25 | 0.10 | Nueva D-034 (propuesta): doble factor y recuperación del personal, solo por escrito. |
