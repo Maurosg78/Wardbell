@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomBytes, sign, webcrypto, type KeyObject } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuditLog } from '../src/audit/audit.js';
+import { BellService } from '../src/bell/bell-service.js';
 import { CaseService } from '../src/cases/case-service.js';
 import { ClaimService } from '../src/claims/claim-service.js';
 import { CompanionService } from '../src/companion/companion-service.js';
@@ -15,10 +16,11 @@ const db = testDb();
 const keys = new LocalKeyService(testKey());
 let clock = new Date('2026-12-24T10:00:00Z');
 const now = () => clock;
+const audit = new AuditLog(testKey());
 const base = {
   db,
   keys,
-  audit: new AuditLog(testKey()),
+  audit,
   notifier: new FakeNotifier(),
   publicBaseUrl: 'https://wardbell.invalid',
   now,
@@ -29,6 +31,7 @@ const app = await buildApp({
   db,
   companion: new CompanionService(db, keys, now), // strict by default
   claims,
+  bell: new BellService(db, audit, now),
   logLevel: 'silent',
   rateLimitPerMinute: 10_000,
   claimRateLimitPerMinute: 10_000,
@@ -39,6 +42,7 @@ let staffId: string;
 
 beforeAll(async () => {
   ({ clinicId, staffId } = await seedClinic(db));
+  await db.query('UPDATE clinic SET bell_enabled = true WHERE id = $1', [clinicId]);
 });
 afterAll(async () => {
   await app.close();
@@ -139,6 +143,27 @@ describe('proof of possession of the device key (ADR 0011)', () => {
     );
     const header = `v1.${seconds}.${nonce}.${Buffer.from(sig).toString('base64url')}`;
     expect((await timeline(phone, header)).statusCode).toBe(200);
+  });
+
+  it('the bell is protected too: no signature, no ring; a valid one rings once', async () => {
+    const phone = await linkedPhone();
+    const ring = (header?: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/companion/bell',
+        cookies: { [SESSION_COOKIE]: phone.session },
+        headers: header ? { [PROOF_HEADER]: header } : {},
+      });
+    expect((await ring()).statusCode).toBe(401);
+    // A signature made for the timeline (a GET) cannot ring the bell.
+    expect((await ring(proof(phone, 'GET', '/api/companion/bell'))).statusCode).toBe(401);
+    const header = proof(phone, 'POST', '/api/companion/bell');
+    expect((await ring(header)).statusCode).toBe(201);
+    expect((await ring(header)).statusCode).toBe(401); // the same signature again
+    const rings = await db.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM bell_request WHERE case_id = (SELECT case_id FROM contact WHERE id = (SELECT contact_id FROM companion_access ORDER BY created_at DESC LIMIT 1))',
+    );
+    expect(rings.rows[0]!.n).toBe(1);
   });
 
   it('refuses a stolen cookie with no signature', async () => {

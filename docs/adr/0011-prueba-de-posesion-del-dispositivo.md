@@ -17,4 +17,6 @@
 - La clave no extraíble depende de que el navegador lo cumpla; no hay atestación del dispositivo.
 - Escribir un nonce en cada lectura carga la base de datos; con más volumen habrá que pasarlo a memoria compartida.
 - Las alertas CodeQL #10 y #11 **siguen abiertas** hasta que Mauricio decida; esta medida no cambia que la cookie se emita en esas rutas.
-- Falta la prueba en un navegador real de cada familia (Chrome, Safari); el formato se comprueba con WebCrypto de Node.
+- **Navegadores:** probado de punta a punta en Chromium real (vinculación, línea de tiempo y Campana firmadas; la misma cookie sin firma da 401). **Safari/WebKit sin probar** y sigue bloqueando dar el mecanismo por validado para el piloto; falta también Chrome en Android e iOS reales.
+- **La firma no cubre el cuerpo.** Hoy las rutas del acompañante no reciben cuerpo. Quien añada una ruta con cuerpo debe firmar también una huella canónica del contenido antes de aceptarla.
+- **Retención de nonces:** se purgan al llegar otra petición válida, no con un temporizador; sin tráfico las filas pueden quedarse más de 4 min. No reabre el replay (la hora se comprueba antes), pero hace falta una limpieza periódica antes de operar de verdad.
