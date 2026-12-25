@@ -66,6 +66,7 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | [D-030](#d-030) | El caso lo crea quien esté en Admisión, con la mínima fricción; el piloto va sin conexión al sistema de la clínica | Confirmada |
 | [D-031](#d-031) | La consola es una tablet o PC compartido del puesto de enfermería, con acceso por enlace web y usuario y clave; envían estado Admisión y enfermería | Confirmada (cuentas individuales y bloqueo: Propuesta) |
 | [D-035](#d-035) | La Campana la cierra cualquier estado de Admisión o enfermería; cada estado admite solo lugares y demoras coherentes | Cambio ordenado por Mauricio (25-dic), a revisar con la clínica |
+| [D-036](#d-036) | Mensaje propio opcional de hasta 80 caracteres con cada estado, solo en la página del acompañante | Cambio ordenado por Mauricio (25-dic), a revisar con la clínica y el DPD |
 | [D-034](#d-034) | Doble factor (llaves FIDO2; alternativa TOTP) y recuperación por otro administrador para todo el personal | Propuesta (solo texto, sin código) |
 | [D-033](#d-033) | Prueba de posesión de la clave del dispositivo en cada petición del acompañante | Propuesta (implementada en el prototipo) |
 | [D-032](#d-032) | Alta del acompañante: el paciente autoriza en la tablet a la persona que elige; SMS neutro y el contacto entra con el nombre de pila del paciente | Propuesta (en construcción en el prototipo por orden de Mauricio) |
@@ -325,6 +326,15 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 - **Estado:** cambio ordenado por Mauricio, en el prototipo con datos inventados. **Modifica en parte [D-005](#d-005)** (confirmada: «hasta que enfermería responde» pasa a «hasta que Admisión o enfermería envía un estado»). Falta revisarlo con una clínica: [Q-01](RISKS_AND_OPEN_QUESTIONS.md#q-01) sigue abierta para el mensaje intermedio del mostrador.
 - **Consecuencias:** el catálogo de cada clínica define sus reglas de lugar y demora; en la demo, el lugar solo dice dónde está y no lleva texto de «acérquese» (lo dice el estado).
 
+### D-036
+
+**Mensaje propio opcional (hasta 80 caracteres) con cualquier estado, informativo o de petición**
+- 2026-12-25 · **Cambio ordenado por Mauricio** (prototipo con datos inventados) · modifica en parte [D-009](#d-009)
+- **Decisión:** Admisión y enfermería pueden añadir a un estado un texto propio opcional, de 80 caracteres como máximo. Se guarda cifrado con la clave del caso, se muestra solo dentro de la página del acompañante y nunca en el SMS. La consola avisa de no escribir datos clínicos ni de salud. No hay texto libre en ningún otro sitio (catálogo, lugares, demoras).
+- **Origen:** al probar la demo, Mauricio pidió poder enviar un mensaje personalizado tanto con un estado como al pedir algo al acompañante.
+- **Motivo del riesgo:** [D-009](#d-009) razonaba que el texto libre es la vía principal por la que se filtraría información clínica. Esta decisión lo acepta de forma acotada; el aviso en la consola no basta como control y no impide que alguien escriba algo clínico.
+- **Falta:** revisarlo con una clínica y su DPD; decidir si el texto se purga con el caso (hoy sí, va cifrado con la clave del caso); decidir si conviene una lista de palabras bloqueadas o revisión posterior; términos de uso de [D-029](#d-029) deben recoger que el texto no puede ser clínico. Registrado como [Q-33](RISKS_AND_OPEN_QUESTIONS.md#q-33).
+
 ## Historial de este documento
 
 | Fecha | Versión | Cambio |
@@ -340,3 +350,4 @@ Las decisiones de esta primera versión se registran a partir de lo que Mauricio
 | 2026-12-24 | 0.9 | Nueva D-033 (propuesta): prueba de posesión de la clave del dispositivo en cada petición del acompañante. |
 | 2026-12-25 | 0.10 | Nueva D-034 (propuesta): doble factor y recuperación del personal, solo por escrito. |
 | 2026-12-25 | 0.11 | Nueva D-035: la Campana la cierra cualquier estado de Admisión o enfermería (modifica en parte D-005); cada estado admite solo lugares y demoras coherentes. |
+| 2026-12-25 | 0.12 | Nueva D-036: mensaje propio opcional de 80 caracteres con cada estado (modifica en parte D-009). |

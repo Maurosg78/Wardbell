@@ -234,3 +234,8 @@ input[type='text'] {
   color: var(--ink);
   box-sizing: border-box;
 }
+
+.note {
+  margin-top: 0.4rem;
+  font-style: italic;
+}

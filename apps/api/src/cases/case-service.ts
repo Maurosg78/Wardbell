@@ -67,6 +67,8 @@ export const CreateCaseInput = z
   });
 export type CreateCaseInput = z.input<typeof CreateCaseInput>;
 
+export const NOTE_MAX = 80;
+
 export const SendStatusInput = z.object({
   clinicId: z.uuid(),
   staffId: z.uuid(),
@@ -74,6 +76,8 @@ export const SendStatusInput = z.object({
   catalogStatusId: z.uuid(),
   placeOptionId: z.uuid().optional(),
   delayOptionId: z.uuid().optional(),
+  // D-036: optional short text for the companion page. Not clinical; never in the SMS.
+  note: z.string().trim().max(NOTE_MAX).optional(),
 });
 export type SendStatusInput = z.input<typeof SendStatusInput>;
 
@@ -277,9 +281,18 @@ export class CaseService {
       if (input.delayOptionId !== undefined && status.delay_policy === 'none') {
         throw new DomainError('invalid_input', 'delayOptionId');
       }
+      const note = input.note ? input.note : undefined;
+      const noteEnc = note
+        ? encryptField(
+            await this.caseKey(tx, input.clinicId, input.caseId),
+            input.caseId,
+            'status_note',
+            note,
+          )
+        : null;
       const ev = await tx.query<{ id: string }>(
-        `INSERT INTO status_event (case_id, catalog_status_id, place_option_id, delay_option_id, author_id, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        `INSERT INTO status_event (case_id, catalog_status_id, place_option_id, delay_option_id, author_id, created_at, note_enc)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
         [
           input.caseId,
           input.catalogStatusId,
@@ -287,6 +300,7 @@ export class CaseService {
           input.delayOptionId ?? null,
           input.staffId,
           this.#now(),
+          noteEnc,
         ],
       );
       await this.#d.audit.record(tx, {

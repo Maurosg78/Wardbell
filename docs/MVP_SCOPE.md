@@ -27,7 +27,7 @@ del paciente       la web de avisos       Campanas pendientes
 | WhatsApp Business principal + SMS de respaldo; SMS + web si el DPD de la clínica no aprueba WhatsApp | Confirmado con condición ([D-013](DECISION_LOG.md#d-013)) | | |
 | Catálogo base de estados configurado por WardBell con cada clínica | Confirmado ([D-007](DECISION_LOG.md#d-007)) | Editor de catálogo para la clínica | v1.1 ([D-007](DECISION_LOG.md#d-007)) |
 | Variables de lista cerrada: lugar y demora | Confirmado ([D-008](DECISION_LOG.md#d-008)) | Variables con texto o números libres | Fuera |
-| Avisos de acción con confirmación, solo al principal | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Nota libre de 80 caracteres | Fase 2 si se justifica ([D-009](DECISION_LOG.md#d-009)) |
+| Avisos de acción con confirmación, solo al principal | Confirmado ([D-017](DECISION_LOG.md#d-017)) | Mensaje propio opcional de 80 caracteres con cada estado | Cambio ordenado en el prototipo ([D-036](DECISION_LOG.md#d-036), modifica en parte D-009); a revisar con clínica y DPD |
 | Campana Silenciosa, activable por clínica | Confirmado ([D-005](DECISION_LOG.md#d-005)) | Chat libre familia-personal | Fuera ([D-003](DECISION_LOG.md#d-003)) |
 | Caducidad del acceso y purga tras el alta | Propuesta en Valencia ([D-014](DECISION_LOG.md#d-014)) | Apple/Google Wallet | Propuesto fuera ([D-023](DECISION_LOG.md#d-023)) |
 | Registro de auditoría de envíos y accesos | Propuesto | Pantalla de sala de espera | Fuera |
@@ -73,7 +73,7 @@ Confirmado en [D-018](DECISION_LOG.md#d-018); el canal depende de [D-013](DECISI
 ### F-06 Envío de estado en un toque (enfermería)
 - De abrir la lista a estado enviado: menos de 3 s y como máximo 2 toques.
 - Sin pantalla de confirmación; "Deshacer" disponible durante 5 s (P).
-- No existe ningún campo de texto libre ([D-009](DECISION_LOG.md#d-009)).
+- Único texto libre: el mensaje propio opcional de 80 caracteres de un estado ([D-036](DECISION_LOG.md#d-036)), cifrado, solo en la página del acompañante y nunca en el SMS; ningún otro campo es libre.
 
 ### F-07 Avisos de acción con confirmación
 - Solo llegan al contacto principal.

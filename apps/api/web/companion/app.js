@@ -562,6 +562,7 @@ function entryLines(e) {
     e.placeInfo && e.placeInfo.purpose ? h('div', { class: 'muted' }, e.placeInfo.purpose) : null,
     e.placeInfo && e.placeInfo.goNow ? h('div', { class: 'go' }, t('goNow')) : null,
     e.delay ? h('div', {}, h('strong', {}, t('delay') + ': '), e.delay) : null,
+    e.note ? h('div', { class: 'note' }, e.note) : null,
   ];
 }
 

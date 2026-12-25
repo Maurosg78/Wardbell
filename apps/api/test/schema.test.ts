@@ -37,6 +37,7 @@ describe('migrations', () => {
       '0010_contact_invitation',
       '0011_device_proof',
       '0012_status_options',
+      '0013_status_note',
     ];
     for (const v of [...all].reverse()) expect(await migrateDownOne(db)).toBe(v);
     expect(await migrateDownOne(db)).toBeNull();

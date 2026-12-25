@@ -363,6 +363,19 @@ function casePanel() {
     h('label', { for: 'delay' }, 'Demora'),
     delay,
   );
+  // D-036: optional own text for the companion page, short and never clinical.
+  const note = h('input', { id: 'note', type: 'text', maxlength: '80', autocomplete: 'off' });
+  const noteField = h(
+    'div',
+    { class: 'field note-field' },
+    h('label', { for: 'note' }, 'Mensaje propio (opcional, máximo 80 caracteres)'),
+    note,
+    h(
+      'p',
+      { class: 'muted' },
+      'No escriba datos clínicos ni de salud. Lo verá solo la persona acompañante dentro de la página; el SMS nunca lo lleva.',
+    ),
+  );
   const hint = h(
     'p',
     { class: 'muted' },
@@ -430,6 +443,7 @@ function casePanel() {
         catalogStatusId: chosen,
         placeOptionId: place.value || undefined,
         delayOptionId: delay.value || undefined,
+        note: note.value.trim() || undefined,
       });
       state.undo = { eventId: sent.eventId, until: Date.now() + UNDO_MS };
       setTimeout(() => {
@@ -457,6 +471,7 @@ function casePanel() {
     h('h3', {}, 'Enviar un estado'),
     group('info', 'Informan de dónde está la persona', 'en el orden del recorrido'),
     group('action', 'Piden algo al acompañante', 'necesitan que actúe'),
+    canSend ? noteField : null,
     h('div', { class: 'send-bar' }, placeField, delayField, hint, send),
     state.undo
       ? h(
