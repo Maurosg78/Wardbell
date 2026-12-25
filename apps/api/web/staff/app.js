@@ -381,6 +381,8 @@ function casePanel() {
     );
     fill(place, '— sin lugar —', places);
     fill(delay, '— sin demora —', state.snap.catalog.delays);
+    // With a single possible place there is nothing to choose: it comes selected.
+    if (places.length === 1) place.value = places[0].id;
     placeField.hidden = places.length === 0;
     delayField.hidden = !st.allowsDelay;
     hint.textContent = '';
