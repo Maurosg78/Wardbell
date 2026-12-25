@@ -52,3 +52,5 @@ Historial común de cambios de `docs/`. Cada entrada indica qué cambió, por qu
 - 25-dic · ADR 0012 (nuevo), DECISION_LOG (D-034, propuesta), RISKS_AND_OPEN_QUESTIONS (Q-32): propuesta escrita de doble factor y recuperación del personal, sin código, para revisar antes de programar.
 
 - 25-dic · ADR 0012, D-034, Q-32: se incorpora la recomendación de Mauricio (llaves FIDO2 con respaldo, mínimo dos administradores, soporte sin poder de restablecer, segundo factor en cada inicio, códigos de recuperación custodiados por el empleado). Sigue en propuesta.
+
+- 25-dic · ADR 0013 (nuevo), README: modo demo con datos inventados y SMS simulados (`npm run demo`), apartado del flujo de piloto; franja de demo, puerta de acceso con contraseña y bandeja de mensajes simulados.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WardBell · demo</title>
+    <link rel="stylesheet" href="/demo/demo.css" />
+  </head>
+  <body class="demo-page">
+    <main>
+      <h1>WardBell · demo</h1>
+      <p class="warn">
+        Esto es una demostración. Los datos son inventados y
+        <strong>no sale ningún SMS real</strong>: los mensajes aparecen más abajo. No escriba
+        teléfonos ni nombres reales. No es un sistema conectado a una clínica.
+      </p>
+
+      <h2>1. Personal (consola)</h2>
+      <p>
+        Abra <a href="/staff">la consola del personal</a> con una de estas cuentas. Contraseña
+        común: <code id="pw"></code>
+      </p>
+      <ul id="users"></ul>
+      <p class="hint">
+        Admisión crea un caso con nombre y teléfono de ejemplo; el paciente autoriza en pantalla; el
+        «SMS» aparece abajo.
+      </p>
+
+      <h2>2. Acompañante</h2>
+      <p>
+        Abra el enlace de un mensaje de la bandeja (en el móvil o en otra pestaña), escriba el
+        nombre de pila del paciente y pulse Sí.
+      </p>
+
+      <h2>Bandeja de SMS simulados</h2>
+      <p class="hint">
+        Se actualiza sola. El caso de ejemplo «Lucía G.» ya tiene una invitación pendiente.
+      </p>
+      <ul id="messages" aria-live="polite"></ul>
+    </main>
+    <script src="/demo/demo.js" defer></script>
+  </body>
+</html>
