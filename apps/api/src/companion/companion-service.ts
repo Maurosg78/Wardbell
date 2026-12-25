@@ -2,15 +2,24 @@ import { decryptField, type KeyService } from '../crypto/key-service.js';
 import { hashToken, isWellFormedToken } from '../crypto/tokens.js';
 import type { Db } from '../db/pool.js';
 import type { Language } from '../notify/notifier.js';
+import {
+  PROOF_WINDOW_SECONDS,
+  parseProof,
+  proofMessage,
+  signatureValid,
+  type ProofInput,
+} from './device-proof.js';
 
 /**
  * Companion side (F-05). A device session is valid only while every link of the
  * chain is valid: device, access, contact, patient authorisation and case
  * expiry. Checked on every request, with no cache (RT-06).
  *
- * PROVISIONAL: milestone 2 adds proof of possession of the device key
- * (TECHNICAL_FRAMEWORK_ES §6.1); until then the session cookie is a bearer secret.
+ * Every request also proves possession of the device key (ADR 0011): the cookie alone
+ * is not enough. `requireProof: false` exists only for tests of other behaviour.
  */
+export type CompanionOptions = Readonly<{ requireProof?: boolean }>;
+
 export type CompanionContext = Readonly<{
   clinicId: string;
   caseId: string;
@@ -47,24 +56,36 @@ export class CompanionService {
   readonly #db: Db;
   readonly #keys: KeyService;
   readonly #now: () => Date;
+  readonly #requireProof: boolean;
 
-  constructor(db: Db, keys: KeyService, now: () => Date = () => new Date()) {
+  constructor(
+    db: Db,
+    keys: KeyService,
+    now: () => Date = () => new Date(),
+    options: CompanionOptions = {},
+  ) {
     this.#db = db;
     this.#keys = keys;
     this.#now = now;
+    this.#requireProof = options.requireProof ?? true;
   }
 
   /** Returns null for any invalid session; callers must not reveal why. */
-  async resolveSession(sessionToken: unknown): Promise<CompanionContext | null> {
+  async resolveSession(
+    sessionToken: unknown,
+    proof?: ProofInput,
+  ): Promise<CompanionContext | null> {
     if (!isWellFormedToken(sessionToken)) return null;
     const r = await this.#db.query<{
+      device_id: string;
+      public_key: string;
       clinic_id: string;
       case_id: string;
       contact_id: string;
       role: 'primary' | 'secondary';
       language: Language;
     }>(
-      `SELECT c.clinic_id, c.id AS case_id, ct.id AS contact_id, ct.role, ct.language
+      `SELECT d.id AS device_id, d.public_key, c.clinic_id, c.id AS case_id, ct.id AS contact_id, ct.role, ct.language
          FROM device d
          JOIN companion_access a ON a.id = d.access_id
          JOIN contact ct        ON ct.id = a.contact_id
@@ -80,6 +101,7 @@ export class CompanionService {
     );
     const row = r.rows[0];
     if (!row) return null;
+    if (this.#requireProof && !(await this.#proofHolds(row, proof))) return null;
     return Object.freeze({
       clinicId: row.clinic_id,
       caseId: row.case_id,
@@ -87,6 +109,30 @@ export class CompanionService {
       role: row.role,
       language: row.language,
     });
+  }
+
+  /** The signature must be fresh, made by this device's key for this very request, and new. */
+  async #proofHolds(
+    row: { device_id: string; public_key: string },
+    proof: ProofInput | undefined,
+  ): Promise<boolean> {
+    const parsed = proof ? parseProof(proof.header) : null;
+    if (!proof || !parsed) return false;
+    const now = this.#now();
+    if (Math.abs(now.getTime() / 1000 - parsed.seconds) > PROOF_WINDOW_SECONDS) return false;
+    const message = proofMessage(proof.method, proof.url, parsed.seconds, parsed.nonce);
+    if (!signatureValid(row.public_key, message, parsed.signature)) return false;
+    // A signature is good once: the nonce is remembered for longer than the time window.
+    const fresh = await this.#db.query(
+      `INSERT INTO device_proof_nonce (device_id, nonce, seen_at) VALUES ($1, $2, $3)
+       ON CONFLICT DO NOTHING`,
+      [row.device_id, parsed.nonce, now],
+    );
+    if (fresh.rowCount !== 1) return false;
+    await this.#db.query('DELETE FROM device_proof_nonce WHERE seen_at < $1', [
+      new Date(now.getTime() - 2 * PROOF_WINDOW_SECONDS * 1000),
+    ]);
+    return true;
   }
 
   async timeline(ctx: CompanionContext, language: Language = ctx.language): Promise<Timeline> {

@@ -76,16 +76,20 @@ const TIMELINE = {
   ],
   bell: { state: 'available', requestedAt: null, availableAt: null },
 };
-type Reply = { status: number; body?: unknown } | 'network';
+type Reply = { status: number; body?: unknown; serverTime?: number } | 'network';
 const json = (r: Reply) =>
   r === 'network'
     ? Promise.reject(new TypeError('network'))
     : Promise.resolve({
         ok: r.status < 400,
         status: r.status,
+        headers: {
+          get: (n: string) => (n === 'x-wb-time' && r.serverTime ? String(r.serverTime) : null),
+        },
         json: () => Promise.resolve(r.body ?? {}),
       });
 
+const sent: { url: string; proof: string | undefined }[] = [];
 let root: El;
 let liveEl: El;
 let tick: () => void = () => undefined;
@@ -102,9 +106,40 @@ async function boot(script: (method: string, url: string) => Reply) {
   vi.stubGlobal('navigator', { language: 'es-ES' });
   vi.stubGlobal('location', { pathname: '/c', hash: '', replace: vi.fn() });
   vi.stubGlobal('history', { replaceState: vi.fn() });
+  // The device key the phone would hold (ADR 0011); requests are signed with it.
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+    'sign',
+    'verify',
+  ]);
+  vi.stubGlobal('indexedDB', {
+    open: () => {
+      const req: Record<string, unknown> = {};
+      queueMicrotask(() => {
+        req.result = {
+          createObjectStore: () => undefined,
+          transaction: () => ({
+            objectStore: () => ({
+              get: () => {
+                const g: Record<string, unknown> = { result: pair };
+                queueMicrotask(() => {
+                  (g.onsuccess as () => void)();
+                });
+                return g;
+              },
+            }),
+          }),
+        };
+        (req.onsuccess as () => void)();
+      });
+      return req;
+    },
+  });
   vi.stubGlobal(
     'fetch',
-    vi.fn((_url: string, init?: { method?: string }) => json(script(init?.method ?? 'GET', _url))),
+    vi.fn((_url: string, init?: { method?: string; headers?: Record<string, string> }) => {
+      sent.push({ url: _url, proof: init?.headers?.['x-wb-proof'] });
+      return json(script(init?.method ?? 'GET', _url));
+    }),
   );
   vi.stubGlobal(
     'setInterval',
@@ -119,11 +154,32 @@ async function boot(script: (method: string, url: string) => Reply) {
   await import(/* @vite-ignore */ `${mod}?t=${String(Math.random())}`);
   await flush();
 }
+// The request signature uses real WebCrypto, which finishes outside the microtask queue.
 const flush = async () => {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
+  for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 5));
 };
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('companion page: proof of possession (ADR 0011)', () => {
+  it('signs the timeline request, and retries once with the server clock after a 401', async () => {
+    sent.length = 0;
+    let first = true;
+    await boot((_m, u) => {
+      if (!u.includes('/timeline')) return { status: 404 };
+      if (first) {
+        first = false;
+        return { status: 401, body: { error: 'no_access' }, serverTime: 1_800_000_000 };
+      }
+      return { status: 200, body: TIMELINE };
+    });
+    const t = sent.filter((x) => x.url.includes('/timeline'));
+    expect(t).toHaveLength(2);
+    for (const x of t) expect(x.proof).toMatch(/^v1\.\d{9,11}\.[\w-]{16,}\.[\w-]{86}$/);
+    expect(t[1]!.proof!.split('.')[1]).toBe('1800000000'); // the second one uses the server's time
+    expect(root.text()).toContain('En quirófano');
+  });
+});
 
 describe('companion page: failures are visible and retryable', () => {
   it('a failed first load shows the error and a retry button, not an endless "one moment"', async () => {

@@ -9,7 +9,7 @@ import { DomainError } from '../src/domain-errors.js';
 import { buildApp, STAFF_COOKIE } from '../src/http/app.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
 import { STAFF_SESSION_POLICY, StaffSessionService } from '../src/staff/staff-session-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 const db = testDb();
 const keys = new LocalKeyService(testKey());
@@ -30,7 +30,7 @@ const base = {
 const staffSvc = new StaffSessionService({ db, audit, now });
 const app = await buildApp({
   db,
-  companion: new CompanionService(db, keys, now),
+  companion: new CompanionService(db, keys, now, NO_PROOF),
   claims: new ClaimService(base),
   cases: new CaseService(base),
   staff: staffSvc,

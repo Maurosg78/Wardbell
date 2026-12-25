@@ -10,7 +10,7 @@ import { DomainError } from '../src/domain-errors.js';
 import { buildApp, SESSION_COOKIE, STAFF_COOKIE } from '../src/http/app.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
 import { StaffSessionService } from '../src/staff/staff-session-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 // Invented data only. Bell parameters are PROVISIONAL (D-006).
 const db = testDb();
@@ -29,7 +29,7 @@ const cases = new CaseService({
   publicBaseUrl: 'https://wardbell.invalid',
   now,
 });
-const companion = new CompanionService(db, keys, now);
+const companion = new CompanionService(db, keys, now, NO_PROOF);
 const bell = new BellService(db, audit, now);
 const app = await buildApp({
   db,

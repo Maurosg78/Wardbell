@@ -9,7 +9,7 @@ import { buildApp, STAFF_COOKIE } from '../src/http/app.js';
 import { FakeNotifier, type Notifier } from '../src/notify/notifier.js';
 import { ReminderService } from '../src/reminders/reminder-service.js';
 import { StaffSessionService } from '../src/staff/staff-session-service.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 // All data below is invented. Place texts and delay phrases are PROVISIONAL clinic config.
 const db = testDb();
@@ -27,7 +27,7 @@ const claims = new ClaimService(base);
 const staffSvc = new StaffSessionService({ db, audit, now });
 const app = await buildApp({
   db,
-  companion: new CompanionService(db, keys, now),
+  companion: new CompanionService(db, keys, now, NO_PROOF),
   claims,
   cases,
   staff: staffSvc,
@@ -110,8 +110,8 @@ describe('hito B #1 and #3: the companion sees when and where', () => {
   it('shows the time of the last notice and, for a place, where, why and go-now', async () => {
     const c = await newCase();
     const token = await linkDevice(c.contacts[0]!.contactId);
-    const ctx = await new CompanionService(db, keys, now).resolveSession(token);
-    const svc = new CompanionService(db, keys, now);
+    const ctx = await new CompanionService(db, keys, now, NO_PROOF).resolveSession(token);
+    const svc = new CompanionService(db, keys, now, NO_PROOF);
     const empty = await svc.timeline(ctx!);
     expect(empty.lastUpdateAt).toBeNull();
 

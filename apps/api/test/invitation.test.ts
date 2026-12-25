@@ -10,7 +10,7 @@ import { hashToken, newSecretToken } from '../src/crypto/tokens.js';
 import { buildApp, STAFF_COOKIE } from '../src/http/app.js';
 import { StaffSessionService } from '../src/staff/staff-session-service.js';
 import { FakeNotifier } from '../src/notify/notifier.js';
-import { seedClinic, testDb, testKey } from './helpers.js';
+import { NO_PROOF, seedClinic, testDb, testKey } from './helpers.js';
 
 /** ADR 0010: SMS invitation, the patient's first name as the check, "No" and alerts. */
 const db = testDb();
@@ -24,7 +24,7 @@ const consoleSvc = new ConsoleService({ db, keys });
 const staffSvc = new StaffSessionService({ db, audit });
 const app = await buildApp({
   db,
-  companion: new CompanionService(db, keys),
+  companion: new CompanionService(db, keys, undefined, NO_PROOF),
   claims,
   cases,
   console: consoleSvc,
@@ -310,7 +310,7 @@ describe('Admission console (HTTP)', () => {
     });
     const app2 = await buildApp({
       db,
-      companion: new CompanionService(db, keys),
+      companion: new CompanionService(db, keys, undefined, NO_PROOF),
       claims: failing,
       cases,
       staff: staffSvc,
@@ -399,7 +399,7 @@ describe('Admission console (HTTP)', () => {
     const { token, contactId } = await invited();
     const linked = await request(token, 'Francisco');
     const cookie = /wb_session=([^;]+)/.exec(String(linked.headers['set-cookie']))![1]!;
-    const companion = new CompanionService(db, keys);
+    const companion = new CompanionService(db, keys, undefined, NO_PROOF);
     expect(await companion.resolveSession(cookie)).not.toBeNull();
     const res = await app.inject({
       method: 'POST',

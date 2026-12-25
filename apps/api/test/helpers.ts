@@ -25,3 +25,6 @@ export async function seedClinic(db: Db): Promise<{ clinicId: string; staffId: s
   );
   return { clinicId, staffId: s.rows[0]!.id };
 }
+
+/** For tests of behaviour other than proof of possession (those use fake device keys). */
+export const NO_PROOF = { requireProof: false } as const;
